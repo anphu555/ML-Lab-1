@@ -6,7 +6,6 @@ data/raw/
 .DS_Store
 *.pdf
 
-# Generated preprocessing outputs (too large for GitHub; regenerate with scripts/preprocess_full.py)
-data/processed/vietnam_real_estates_clean.*
+# Generated preprocessing outputs
 data/processed/_*/
 data/.duckdb_tmp/
