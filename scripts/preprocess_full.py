@@ -1,8 +1,10 @@
-"""Preprocess the full Tinix Vietnam real-estate dataset.
+"""Preprocess the Hanoi apartment subset of the Tinix Vietnam real-estate dataset.
 
-Downloads the 10 Parquet shards from Hugging Face, cleans text, price, numeric
-outliers, directions and dates, removes exact duplicates, and writes Parquet +
-CSV.
+Reads all 10 remote Parquet shards with DuckDB httpfs, cleans text, price,
+numeric outliers, directions and dates, removes exact duplicates, and writes
+Parquet + CSV.
+
+The scope is limited to Hanoi apartments only.
 
 Full run:
     python scripts/preprocess_full.py
@@ -21,16 +23,19 @@ from pathlib import Path
 
 import duckdb
 import pandas as pd
-from huggingface_hub import hf_hub_download
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT_DIR = ROOT / "data" / "processed"
 DEFAULT_TEMP_DIR = ROOT / "data" / ".duckdb_tmp"
 DEFAULT_NAME = "vietnam_real_estates_clean"
-DEFAULT_REPO_ID = "tinixai/vietnam-real-estates"
 
 N_SHARDS = 10
-SHARD_FILENAME = "shard_{i:04d}.parquet"
+URL_TEMPLATE = (
+    "https://huggingface.co/api/datasets/tinixai/vietnam-real-estates/"
+    "parquet/default/train/{i}.parquet"
+)
+SCOPE_PROVINCE = "Hà Nội"
+SCOPE_PROPERTY_TYPE = "Căn hộ chung cư"
 
 TEXT_FIELDS = [
     "name",
@@ -45,11 +50,7 @@ TEXT_FIELDS = [
 DIRECTION_FIELDS = ["house_direction", "balcony_direction"]
 NUMERIC_BOUNDS = {
     "area": (1, 100_000),
-    "bedroom_count": (0, 20),
-    "bathroom_count": (0, 20),
     "floor_count": (1, 100),
-    "frontage_width": (0.5, 500),
-    "house_depth": (0.5, 500),
     "road_width": (0.5, 200),
 }
 OUTPUT_COLUMNS = [
@@ -77,13 +78,12 @@ OUTPUT_COLUMNS = [
     "published_day",
     "published_weekday",
 ]
-DROP = "__DROP__"
 
 
 def normalize_direction(value) -> str:
     """Normalize a Vietnamese house/balcony direction to a canonical value.
 
-    Returns DROP when the value contains contrasting directions
+    Returns "Không rõ" when the value contains contrasting directions
     (both Đông and Tây, or both Nam and Bắc).
     """
     if value is None:
@@ -112,7 +112,7 @@ def normalize_direction(value) -> str:
     has_north = "Bắc" in tokens
 
     if (has_east and has_west) or (has_south and has_north):
-        return DROP
+        return "Không rõ"
 
     horizontal = "Đông" if has_east else ("Tây" if has_west else None)
     vertical = "Nam" if has_south else ("Bắc" if has_north else None)
@@ -130,10 +130,10 @@ def self_test() -> None:
         "Tây - Nam": "Tây Nam",
         "Đông": "Đông",
         "Nam": "Nam",
-        "Đông, Tây": DROP,
-        "Nam, Bắc": DROP,
-        "Đông Nam, Tây Bắc": DROP,
-        "Đông, Đông Nam, Nam, Bắc": DROP,
+        "Đông, Tây": "Không rõ",
+        "Nam, Bắc": "Không rõ",
+        "Đông Nam, Tây Bắc": "Không rõ",
+        "Đông, Đông Nam, Nam, Bắc": "Không rõ",
         "Tây, Tây Nam": "Tây Nam",
         None: "Không rõ",
         "   ": "Không rõ",
@@ -156,46 +156,42 @@ def text_expr(column: str) -> str:
     )
 
 
-def download_shards(args: argparse.Namespace) -> list[Path]:
-    indices = [args.shard] if args.shard is not None else range(N_SHARDS)
-    paths = []
-    for i in indices:
-        filename = SHARD_FILENAME.format(i=i)
-        print(f"resolving {args.repo_id}/{filename} ...")
-        try:
-            path = hf_hub_download(
-                repo_id=args.repo_id,
-                repo_type="dataset",
-                filename=filename,
-                revision=args.revision,
-                local_files_only=args.local_files_only,
-                force_download=args.refresh_cache,
-            )
-        except Exception as exc:
-            message = str(exc)
-            if args.local_files_only:
-                raise SystemExit(
-                    f"{filename} is not cached locally. "
-                    "Remove --local-files-only to download it."
-                ) from exc
-            if "429" in message or "rate limit" in message.lower():
-                raise SystemExit(
-                    "Hugging Face rate limit (HTTP 429). Wait for the retry "
-                    "window, set HF_TOKEN for a higher quota, or rerun with "
-                    "--local-files-only if the shards are already cached."
-                ) from exc
-            raise
-        paths.append(Path(path))
-        print(f"  {path}")
-    return paths
-
-
-def build_source(paths: list[Path], limit: int | None) -> str:
-    quoted = ", ".join(f"'{path.as_posix()}'" for path in paths)
-    source = f"read_parquet([{quoted}], union_by_name = true)"
+def build_source(shard: int | None, limit: int | None) -> str:
+    indices = [shard] if shard is not None else range(N_SHARDS)
+    urls = ", ".join(f"'{URL_TEMPLATE.format(i=i)}'" for i in indices)
+    source = f"read_parquet([{urls}], union_by_name = true)"
     if limit is not None:
         source = f"(SELECT * FROM {source} LIMIT {limit})"
     return source
+
+
+def scoped_source(source: str) -> str:
+    return (
+        f"(SELECT * FROM {source} WHERE "
+        f"{text_expr('province_name')} = '{SCOPE_PROVINCE}' AND "
+        f"{text_expr('property_type_name')} = '{SCOPE_PROPERTY_TYPE}')"
+    )
+
+
+def configure_hf_auth(con: duckdb.DuckDBPyConnection) -> None:
+    """Send HF_TOKEN to huggingface.co with DuckDB's in-memory HTTP secret.
+
+    The token is never printed or written to disk.
+    """
+    token = os.getenv("HF_TOKEN")
+    if not token:
+        print(
+            "warning: HF_TOKEN is not set; anonymous requests may hit HTTP 429. "
+            "Set HF_TOKEN to use an authenticated quota."
+        )
+        return
+    escaped = token.replace("'", "''")
+    con.execute(
+        "CREATE OR REPLACE SECRET hf_auth (TYPE HTTP, "
+        f"EXTRA_HTTP_HEADERS MAP {{'Authorization': 'Bearer {escaped}'}}, "
+        "SCOPE 'https://huggingface.co/')"
+    )
+    print("HF_TOKEN: sent to huggingface.co via DuckDB HTTP secret")
 
 
 def count(con: duckdb.DuckDBPyConnection, table: str) -> int:
@@ -232,22 +228,8 @@ def build_stats_sql(base: str) -> str:
     SELECT
       count(*) FILTER (WHERE {price_ok}) AS price_ok,
       count(*) FILTER (WHERE {price_ok} AND {bounds}) AS numeric_ok,
-      {violations},
-      count(*) FILTER (
-        WHERE {price_ok} AND {bounds} AND hm.canon = '__DROP__'
-      ) AS house_drop,
-      count(*) FILTER (
-        WHERE {price_ok} AND {bounds} AND bm.canon = '__DROP__'
-      ) AS balcony_drop,
-      count(*) FILTER (
-        WHERE {price_ok} AND {bounds}
-          AND (hm.canon = '__DROP__' OR bm.canon = '__DROP__')
-      ) AS either_drop
-    FROM {base} t
-    LEFT JOIN house_map hm
-      ON t.house_direction IS NOT DISTINCT FROM hm.raw
-    LEFT JOIN balcony_map bm
-      ON t.balcony_direction IS NOT DISTINCT FROM bm.raw
+      {violations}
+    FROM {base}
     """
 
 
@@ -305,8 +287,6 @@ def build_transform_sql(base: str, dedup: str) -> str:
         ON t.house_direction IS NOT DISTINCT FROM hm.raw
       LEFT JOIN balcony_map bm
         ON t.balcony_direction IS NOT DISTINCT FROM bm.raw
-      WHERE COALESCE(hm.canon, 'Không rõ') <> '__DROP__'
-        AND COALESCE(bm.canon, 'Không rõ') <> '__DROP__'
     ),
     final AS (
       SELECT
@@ -370,40 +350,13 @@ def main() -> None:
         default="exact",
         help="Deduplication strategy: exact full-row or 64-bit hash (default: exact).",
     )
-    parser.add_argument(
-        "--repo-id",
-        default=DEFAULT_REPO_ID,
-        help=f"Hugging Face dataset repo (default: {DEFAULT_REPO_ID}).",
-    )
-    parser.add_argument(
-        "--revision",
-        default="main",
-        help="Dataset revision to download (default: main).",
-    )
-    parser.add_argument(
-        "--local-files-only",
-        action="store_true",
-        help="Use only shards already present in the Hugging Face cache.",
-    )
-    parser.add_argument(
-        "--refresh-cache",
-        action="store_true",
-        help="Force re-download of the selected shards.",
-    )
     args = parser.parse_args()
 
-    if args.local_files_only and args.refresh_cache:
-        parser.error("--local-files-only and --refresh-cache cannot be used together")
     if args.shard is not None and not 0 <= args.shard < N_SHARDS:
         parser.error(f"--shard must be between 0 and {N_SHARDS - 1}")
 
     self_test()
     print("direction normalization self-test: OK")
-    if not os.getenv("HF_TOKEN") and not args.local_files_only:
-        print(
-            "warning: HF_TOKEN is not set. Hugging Face may rate-limit downloads; "
-            "set HF_TOKEN or use --local-files-only when shards are cached."
-        )
 
     args.out_dir = args.out_dir.resolve()
     args.temp_dir = args.temp_dir.resolve()
@@ -418,15 +371,29 @@ def main() -> None:
             "max_temp_directory_size": "50GB",
         }
     )
+    con.execute("INSTALL httpfs; LOAD httpfs;")
+    configure_hf_auth(con)
     print(
         f"duckdb: memory_limit={args.memory_limit} threads={args.threads} "
         f"temp_dir={args.temp_dir}"
     )
 
-    paths = download_shards(args)
-    base = build_source(paths, args.limit)
+    source = build_source(args.shard, args.limit)
+    scoped = scoped_source(source)
+    cache_path = args.temp_dir / "raw_cache.parquet"
+    if cache_path.exists():
+        cache_path.unlink()
+    print(f"caching scoped input to {cache_path} ...")
+    con.execute(
+        f"COPY (SELECT * FROM {scoped}) TO '{cache_path.as_posix()}' "
+        "(FORMAT PARQUET)"
+    )
+    base = f"read_parquet('{cache_path.as_posix()}')"
     n_raw = count(con, base)
-    print(f"raw rows: {n_raw:,} from {len(paths)} local shard(s)")
+    print(
+        f"scoped rows: {n_raw:,} "
+        f"(Hanoi apartments, {cache_path.stat().st_size / 1e6:.1f} MB cache)"
+    )
 
     house_map = build_direction_map(con, base, "house_direction")
     balcony_map = build_direction_map(con, base, "balcony_direction")
@@ -436,21 +403,13 @@ def main() -> None:
     stats = con.execute(build_stats_sql(base)).fetchdf().iloc[0]
     n_price = int(stats["price_ok"])
     n_numeric = int(stats["numeric_ok"])
-    n_direction = n_numeric - int(stats["either_drop"])
 
     print(f"after price cleanup: {n_price:,} (removed {n_raw - n_price:,})")
     print("numeric outliers per field:")
     for column in NUMERIC_BOUNDS:
         print(f"  {column:<16} {int(stats[f'viol_{column}']):>9,}")
     print(f"after numeric bounds: {n_numeric:,} (removed {n_price - n_numeric:,})")
-    print("contrasting-direction rows:")
-    print(f"  {'house_direction':<16} {int(stats['house_drop']):>9,}")
-    print(f"  {'balcony_direction':<16} {int(stats['balcony_drop']):>9,}")
-    print(f"  {'either':<16} {int(stats['either_drop']):>9,}")
-    print(
-        f"after direction cleanup: {n_direction:,} "
-        f"(removed {n_numeric - n_direction:,})"
-    )
+    print("after direction normalization: no rows dropped")
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     parquet_path = args.out_dir / f"{args.name}.parquet"
@@ -471,7 +430,7 @@ def main() -> None:
     ).fetchone()[0]
     print(
         f"after {args.dedup} dedup: {n_final:,} "
-        f"(removed {n_direction - n_final:,})"
+        f"(removed {n_numeric - n_final:,})"
     )
     print(f"wrote {parquet_path} ({parquet_path.stat().st_size / 1e6:.1f} MB)")
     print(f"wrote {csv_path} ({csv_path.stat().st_size / 1e6:.1f} MB)")

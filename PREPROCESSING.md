@@ -1,23 +1,24 @@
-# Preprocessing — Full Vietnam Real Estate Dataset
+# Preprocessing — Hanoi Apartments
 
 ## Overview
 
-`scripts/preprocess_full.py` preprocesses the **entire** `tinixai/vietnam-real-estates`
-dataset (no province or property-type filter) and writes both Parquet and CSV.
+`scripts/preprocess_full.py` preprocesses the **Hanoi apartment** subset of the
+`tinixai/vietnam-real-estates` dataset and writes both Parquet and CSV.
 
-- Source: 10 Parquet shards from the Hugging Face dataset repo
-  `tinixai/vietnam-real-estates`, downloaded with `huggingface_hub`.
+- Source: 10 remote Parquet shards from Hugging Face, read with DuckDB `httpfs`.
 - Input size: **3,500,744 rows**, 19 columns, 5 property types, 63 provinces.
-- Shards are downloaded once into the Hugging Face cache and reused on later
-  runs; DuckDB reads the cached local files directly.
+- Scope: only rows with `province_name = 'Hà Nội'` and
+  `property_type_name = 'Căn hộ chung cư'` are kept.
+- The scoped input is cached once at `data/.duckdb_tmp/raw_cache.parquet` so the
+  cleaning passes do not re-download the remote dataset.
 - Existing Hanoi apartment pipeline (`scripts/fetch_data.py`, `src/data.py`,
   models, app) is **not modified**.
 
 ## Requirements
 
 - Python 3.11+
-- Dependencies from `requirements.txt` (`duckdb`, `pandas`, `huggingface_hub`)
-- Internet access to Hugging Face (not needed with `--local-files-only`)
+- Dependencies from `requirements.txt` (`duckdb`, `pandas`)
+- Internet access to Hugging Face
 
 ```bash
 pip install -r requirements.txt
@@ -25,8 +26,8 @@ pip install -r requirements.txt
 
 ## Hugging Face token
 
-Downloads work without a token, but anonymous requests are rate-limited. Set a
-read token to avoid HTTP 429 errors:
+Anonymous requests to the Hugging Face API are rate-limited and can return
+HTTP 429. Set a read token to use an authenticated quota:
 
 1. Create a read token at <https://huggingface.co/settings/tokens>.
 2. Set it in the terminal that runs the script:
@@ -35,21 +36,30 @@ read token to avoid HTTP 429 errors:
 $env:HF_TOKEN="hf_..."
 ```
 
-Or persist it for new terminals:
+Or persist it for new terminals (open a new terminal afterwards):
 
 ```powershell
 setx HF_TOKEN "hf_..."
 ```
 
-`huggingface_hub` reads `HF_TOKEN` automatically. Never commit the token.
+The script reads `HF_TOKEN` and sends it as a `Bearer` header to
+`huggingface.co` through a temporary, in-memory DuckDB HTTP secret. The token
+is not printed or saved to disk. Never commit the token.
 
-Shards are cached under `%USERPROFILE%\.cache\huggingface\hub` by default. Use
-`--local-files-only` to run fully offline from that cache, or `--refresh-cache`
-to force a fresh download.
+## Scope
+
+The filter is applied after text normalization and before the raw cache:
+
+```sql
+WHERE province_name = 'Hà Nội'
+  AND property_type_name = 'Căn hộ chung cư'
+```
+
+Only the matching Hanoi apartment rows are cached, cleaned, and written.
 
 ## How to run
 
-### Full dataset
+### Full run (all shards, Hanoi scope)
 
 ```bash
 python scripts/preprocess_full.py
@@ -72,7 +82,7 @@ Outputs:
 - `data/processed/_smoke/sample_clean.parquet`
 - `data/processed/_smoke/sample_clean.csv`
 
-### Medium test (~500k rows)
+### Medium test (~500k input rows, scoped to Hanoi apartments)
 
 ```bash
 python scripts/preprocess_full.py --limit 500000 \
@@ -89,19 +99,15 @@ python scripts/preprocess_full.py --limit 500000 \
 | `--name` | `vietnam_real_estates_clean` | Output filename stem |
 | `--memory-limit` | `3GB` | DuckDB memory limit |
 | `--threads` | `4` | DuckDB worker threads |
-| `--temp-dir` | `data/.duckdb_tmp` | DuckDB spill directory |
+| `--temp-dir` | `data/.duckdb_tmp` | DuckDB spill/cache directory |
 | `--dedup` | `exact` | `exact` full-row dedup or `hash` dedup |
-| `--repo-id` | `tinixai/vietnam-real-estates` | Hugging Face dataset repo |
-| `--revision` | `main` | Dataset revision |
-| `--local-files-only` | off | Use only shards already in the HF cache |
-| `--refresh-cache` | off | Force re-download of selected shards |
 
-`--limit` only limits the rows DuckDB reads. Unless `--shard` is also given,
-all 10 shards are downloaded first, so use `--shard 0` for small tests.
+`--limit` limits the rows read before the scope filter. Use `--shard 0` for
+small tests.
 
 ## Processing order
 
-1. Resolve/download the selected shards, then read the cached local files.
+1. Read remote shards, apply the Hanoi apartment scope, and cache the result.
 2. Normalize text fields.
 3. Clean price.
 4. Drop numeric outliers.
@@ -140,12 +146,11 @@ are kept (no imputation).
 | Field | Valid range |
 | --- | --- |
 | `area` | 1 – 100,000 m² |
-| `bedroom_count` | 0 – 20 |
-| `bathroom_count` | 0 – 20 |
 | `floor_count` | 1 – 100 |
-| `frontage_width` | 0.5 – 500 m |
-| `house_depth` | 0.5 – 500 m |
 | `road_width` | 0.5 – 200 m |
+
+`bedroom_count`, `bathroom_count`, `frontage_width`, and `house_depth` are not
+range-checked because their values could not be verified. They are kept as-is.
 
 These are broad "physically possible" limits, not statistical outlier fences.
 
@@ -157,9 +162,9 @@ Applies to both `house_direction` and `balcony_direction`.
 - Replace commas, dashes, slashes, semicolons, en/em dashes with spaces.
 - Collapse whitespace and tokenize into `Đông`, `Tây`, `Nam`, `Bắc`.
 - Output order: horizontal (`Đông`/`Tây`) first, then vertical (`Nam`/`Bắc`).
-- If both `Đông` and `Tây`, or both `Nam` and `Bắc`, appear -> **drop the row**.
+- If both `Đông` and `Tây`, or both `Nam` and `Bắc`, appear -> `Không rõ`.
 - Unknown tokens -> `Khác`.
-- Apply to both columns; a row is dropped if either column is contrasting.
+- Apply to both columns; contrasting values are replaced, not dropped.
 
 Examples:
 
@@ -171,9 +176,9 @@ Examples:
 | `Nam, Tây` | `Tây Nam` |
 | `Tây - Nam` | `Tây Nam` |
 | `Đông` | `Đông` |
-| `Đông, Tây` | row dropped |
-| `Nam, Bắc` | row dropped |
-| `Đông Nam, Tây Bắc` | row dropped |
+| `Đông, Tây` | `Không rõ` |
+| `Nam, Bắc` | `Không rõ` |
+| `Đông Nam, Tây Bắc` | `Không rõ` |
 | `Tây, Tây Nam` | `Tây Nam` |
 | null / empty | `Không rõ` |
 | `Khác` | `Khác` |
@@ -204,7 +209,7 @@ The script runs a built-in self-test of these cases before processing.
 - No sparse-column dropping (`floor_count`, `house_depth`, `road_width`,
   `frontage_width` are kept).
 - No price outlier capping/removal beyond missing/zero.
-- No province or property-type filtering.
+- No filtering beyond the Hanoi apartment scope.
 
 ## Output schema
 
@@ -229,48 +234,31 @@ The script prints row counts after each stage. Example smoke run:
 ```text
 direction normalization self-test: OK
 duckdb: memory_limit=3GB threads=4 temp_dir=...\data\.duckdb_tmp
-resolving tinixai/vietnam-real-estates/shard_0000.parquet ...
-  ...\hub\datasets--tinixai--vietnam-real-estates\snapshots\...\shard_0000.parquet
-raw rows: 20,000 from 1 local shard(s)
-after price cleanup: 19,410 (removed 590)
+caching scoped input to ...\data\.duckdb_tmp\raw_cache.parquet ...
+scoped rows: 1,563 (Hanoi apartments, 0.7 MB cache)
+after price cleanup: 1,496 (removed 67)
 numeric outliers per field:
-  area                     3
-  bedroom_count           19
-  bathroom_count          16
+  area                     0
   floor_count              0
-  frontage_width           2
-  house_depth              0
   road_width               0
-after numeric bounds: 19,386 (removed 24)
-contrasting-direction rows:
-  house_direction          0
-  balcony_direction        0
-  either                   0
-after direction cleanup: 19,386 (removed 0)
-after exact dedup: 19,386 (removed 0)
-wrote ...\data\processed\_smoke\sample_clean.parquet (9.1 MB)
-wrote ...\data\processed\_smoke\sample_clean.csv (18.4 MB)
-final rows: 19,386
+after numeric bounds: 1,496 (removed 0)
+after direction normalization: no rows dropped
+after exact dedup: 1,496 (removed 0)
+wrote ...\data\processed\_smoke\sample_clean.parquet (0.7 MB)
+wrote ...\data\processed\_smoke\sample_clean.csv (1.5 MB)
+final rows: 1,496
 ```
 
 ## Validation performed
 
-### Smoke test (20,000 rows)
+### Smoke test (20,000 input rows -> 1,563 scoped -> 1,496 final)
 
-- Parquet and CSV both contain 19,386 rows.
+- Parquet and CSV both contain 1,496 rows.
+- All rows match the Hanoi apartment scope.
 - No null or zero `price`.
 - No exact duplicate rows.
 - All direction values are canonical (`Không rõ` included; no variants).
-- No numeric values outside the configured ranges.
-- Date parts are populated wherever `published_at` is present.
-
-### Medium test (500,000 rows)
-
-- Raw rows: 500,000 -> final rows: 471,056.
-- Parquet and CSV both contain 471,056 rows.
-- No null or zero `price`.
-- No exact duplicate rows.
-- All direction values are canonical.
+- Contrasting directions normalize to `Không rõ`, not a dropped row.
 - No numeric values outside the configured ranges.
 - Date parts are populated wherever `published_at` is present.
 
@@ -285,8 +273,8 @@ The current script avoids this by:
 - Using `--memory-limit 3GB` by default (overridable).
 - Spilling to `data/.duckdb_tmp` with `preserve_insertion_order = false`.
 - Using 4 threads by default (overridable with `--threads`).
-- Reading shards from the local Hugging Face cache, then running one streaming
-  transform query instead of creating 7 full temp tables.
+- Caching the scoped input once, then running one streaming transform query
+  instead of creating 7 full temp tables.
 - Writing CSV from the local Parquet file instead of re-reading remote data.
 
 If the full run still runs out of memory, try:
@@ -305,10 +293,9 @@ python scripts/preprocess_full.py --dedup hash
 
 - The full CSV will be large (roughly twice the Parquet size); ensure enough
   disk space.
-- Spill files under `data/.duckdb_tmp/` are safe to delete. The downloaded
-  shards live in the Hugging Face cache and can be removed with
-  `hf cache rm dataset/tinixai/vietnam-real-estates` if needed.
-- Hugging Face may return HTTP 429. Wait for the retry window, set `HF_TOKEN`
-  for a higher quota, or use `--local-files-only` when the shards are cached.
+- The raw cache and spill files under `data/.duckdb_tmp/` are safe to delete.
+- Hugging Face may rate-limit repeated remote reads. Use `--shard` and `--limit`
+  for testing. On HTTP 429, wait for the `retryAfter` period shown in the error,
+  then rerun with `HF_TOKEN` set.
 - Smoke/medium outputs under `data/processed/_smoke/` and
   `data/processed/_medium/` are safe to delete.
