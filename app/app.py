@@ -52,7 +52,6 @@ with left:
     house_dir = st.selectbox("House direction", dirs, index=len(dirs) - 1)
     balcony_dir = st.selectbox("Balcony direction", dirs, index=len(dirs) - 1)
     has_project = st.checkbox("Part of a named project", value=True)
-
     X = pd.DataFrame([{
         "area": area, "bedroom_count": beds, "bathroom_count": baths,
         "district_name": district, "house_direction": house_dir,

@@ -194,21 +194,35 @@ The script runs a built-in self-test of these cases before processing.
 
 ### Duplicates
 
-- Default `--dedup exact`: remove **exact full-row duplicates** across all output
-  columns.
-- Optional `--dedup hash`: deduplicate on a 64-bit hash of the full row. This uses
-  less memory but has a negligible, non-zero hash-collision risk.
-- Runs **after** text normalization, price cleanup, numeric filtering, direction
-  normalization, and date parsing, so rows that become identical after cleanup
-  are also removed.
+- Duplicate key: 17 attributes (`name`, `description`, `property_type_name`,
+  `province_name`, `district_name`, `ward_name`, `street_name`, `project_name`,
+  `area`, `floor_count`, `frontage_width`, `house_depth`, `road_width`,
+  `bedroom_count`, `bathroom_count`, `house_direction`, `balcony_direction`).
+  NULLs compare equal. `price` and `published_at` are not in the key.
+- Rows that share the key are collapsed to the one with the newest
+  `published_at` (ties: higher price). The count of key groups and of groups with
+  conflicting prices is logged.
+- Runs after cleaning, so rows that become identical after normalization are also removed.
+
+### Price rules
+
+- `price` must be a positive number: NULL, unparseable and `<= 0` rows are removed.
+- Price per m² (`price / area / 1e6`, million VND per m²) must lie in **[5, 1000]**,
+  inclusive. The upper bound sits just above the top of the Grand Hanoi resale
+  range (488-888 mVND/m²); the lower bound removes implausibly cheap entries.
+- `price_billion = price / 1e9` is the modelling target.
+
+### Derived feature
+
+- `has_project` (binary, 0/1) is derived in `src/data.py` as
+  `project_name IS NOT NULL`. It is not stored in the processed table.
 
 ### Not done
 
-- No numeric imputation.
-- No `has_project` flag.
+- No numeric imputation in preprocessing (models impute with `SimpleImputer`, fitted on train).
 - No sparse-column dropping (`floor_count`, `house_depth`, `road_width`,
   `frontage_width` are kept).
-- No price outlier capping/removal beyond missing/zero.
+- No price cap in billions (the price/m² bound handles impossible values).
 - No filtering beyond the Hanoi apartment scope.
 
 ## Output schema
@@ -283,11 +297,7 @@ If the full run still runs out of memory, try:
 python scripts/preprocess_full.py --memory-limit 2GB --threads 2
 ```
 
-or use the lower-memory hash dedup path:
-
-```bash
-python scripts/preprocess_full.py --dedup hash
-```
+(The `--dedup` option was removed; duplicates are always handled by the 17-attribute key.)
 
 ## Notes
 
