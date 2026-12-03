@@ -1,8 +1,9 @@
 """Preprocess the Hanoi apartment subset of the Tinix Vietnam real-estate dataset.
 
 Reads all 10 remote Parquet shards with DuckDB httpfs, cleans text, price,
-numeric outliers, directions and dates, removes exact duplicates, and writes
-Parquet + CSV.
+numeric outliers, directions and dates, removes exact duplicates, removes
+same-key duplicates (keeps the newest published_at), reports missing values
+after preprocessing, and writes Parquet + CSV.
 
 The scope is limited to Hanoi apartments only.
 
@@ -48,11 +49,47 @@ TEXT_FIELDS = [
     "project_name",
 ]
 DIRECTION_FIELDS = ["house_direction", "balcony_direction"]
+# (lo, hi). hi=None means no upper bound (only the lower bound is enforced).
 NUMERIC_BOUNDS = {
     "area": (1, 100_000),
     "floor_count": (1, 100),
     "road_width": (0.5, 200),
+    "bedroom_count": (0, None),
+    "bathroom_count": (0, None),
+    "frontage_width": (0, None),
+    "house_depth": (0, None),
 }
+# Columns stored as VARCHAR in the source; values that fail to cast are reported.
+CAST_CHECK_COLUMNS = {
+    "price": "DOUBLE",
+    "published_at": "TIMESTAMP",
+}
+# A row is a duplicate if all these attributes are equal (NULL == NULL).
+# price and published_at are deliberately NOT in the key: rows that differ
+# only by price and/or published_at are duplicates, and the newest
+# published_at is kept.
+DUP_KEY = [
+    "name",
+    "description",
+    "property_type_name",
+    "province_name",
+    "district_name",
+    "ward_name",
+    "street_name",
+    "project_name",
+    "area",
+    "floor_count",
+    "frontage_width",
+    "house_depth",
+    "road_width",
+    "bedroom_count",
+    "bathroom_count",
+    "house_direction",
+    "balcony_direction",
+]
+PRICE_OK_SQL = (
+    "(try_cast(price AS DOUBLE) IS NOT NULL AND try_cast(price AS DOUBLE) > 0)"
+)
 OUTPUT_COLUMNS = [
     "name",
     "description",
@@ -198,6 +235,28 @@ def count(con: duckdb.DuckDBPyConnection, table: str) -> int:
     return con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
 
 
+# Columns that exist in the source; the published_* fields are derived later.
+DERIVED_COLUMNS = {"published_year", "published_month", "published_day", "published_weekday"}
+RAW_COLUMNS = [c for c in OUTPUT_COLUMNS if c not in DERIVED_COLUMNS]
+# Source columns stored as text. Blank strings count as missing, using the same
+# normalization as the cleaning step, so before/after counts are comparable.
+TEXT_SOURCE_COLUMNS = set(TEXT_FIELDS) | set(DIRECTION_FIELDS) | {"price", "published_at"}
+
+
+def missing_counts(
+    con: duckdb.DuckDBPyConnection, relation: str, columns: list[str], raw: bool
+) -> dict[str, int]:
+    exprs = []
+    for c in columns:
+        if raw and c in TEXT_SOURCE_COLUMNS:
+            cond = f"({text_expr(c)}) IS NULL"
+        else:
+            cond = f'"{c}" IS NULL'
+        exprs.append(f'count(*) FILTER (WHERE {cond}) AS "{c}"')
+    row = con.execute(f"SELECT {', '.join(exprs)} FROM {relation}").fetchdf().iloc[0]
+    return {c: int(row[c]) for c in columns}
+
+
 def build_direction_map(
     con: duckdb.DuckDBPyConnection, base: str, column: str
 ) -> pd.DataFrame:
@@ -206,34 +265,56 @@ def build_direction_map(
     return pd.DataFrame(rows, columns=["raw", "canon"])
 
 
+def range_ok_sql(c: str, lo, hi) -> str:
+    cond = f"{c} >= {lo}"
+    if hi is not None:
+        cond += f" AND {c} <= {hi}"
+    return f"({c} IS NULL OR ({cond}))"
+
+
+def violation_sql(c: str, lo, hi) -> str:
+    cond = f"{c} < {lo}"
+    if hi is not None:
+        cond += f" OR {c} > {hi}"
+    return f"{c} IS NOT NULL AND ({cond})"
+
+
 def bounds_sql() -> str:
     return " AND ".join(
-        f"({c} IS NULL OR ({c} >= {lo} AND {c} <= {hi}))"
-        for c, (lo, hi) in NUMERIC_BOUNDS.items()
+        range_ok_sql(c, lo, hi) for c, (lo, hi) in NUMERIC_BOUNDS.items()
     )
 
 
 def build_stats_sql(base: str) -> str:
-    price_ok = (
-        "(try_cast(price AS DOUBLE) IS NOT NULL "
-        "AND try_cast(price AS DOUBLE) <> 0)"
-    )
+    price_ok = PRICE_OK_SQL
     bounds = bounds_sql()
     violations = ",\n      ".join(
-        f"count(*) FILTER (WHERE {price_ok} AND {c} IS NOT NULL "
-        f"AND ({c} < {lo} OR {c} > {hi})) AS viol_{c}"
+        f"count(*) FILTER (WHERE {price_ok} AND {violation_sql(c, lo, hi)}) "
+        f"AS viol_{c}"
         for c, (lo, hi) in NUMERIC_BOUNDS.items()
+    )
+    cast_fails = ",\n      ".join(
+        f"count(*) FILTER (WHERE {c} IS NOT NULL "
+        f"AND trim(CAST({c} AS VARCHAR)) <> '' "
+        f"AND try_cast({c} AS {typ}) IS NULL) AS castfail_{c}"
+        for c, typ in CAST_CHECK_COLUMNS.items()
     )
     return f"""
     SELECT
       count(*) FILTER (WHERE {price_ok}) AS price_ok,
+      count(*) FILTER (WHERE try_cast(price AS DOUBLE) <= 0) AS price_nonpositive,
       count(*) FILTER (WHERE {price_ok} AND {bounds}) AS numeric_ok,
+      {cast_fails},
       {violations}
     FROM {base}
     """
 
 
-def build_transform_sql(base: str, dedup: str) -> str:
+def build_transform_sql(base: str) -> str:
+    """Clean and normalize rows. Returns a query over the `final` CTE.
+
+    Duplicate removal is applied afterwards on a materialized table.
+    """
     text_select = ",\n      ".join(f"{text_expr(c)} AS {c}" for c in TEXT_FIELDS)
     other_columns = [
         "price",
@@ -248,15 +329,6 @@ def build_transform_sql(base: str, dedup: str) -> str:
         "balcony_direction",
         "published_at",
     ]
-    if dedup == "exact":
-        dedup_sql = "SELECT DISTINCT * FROM final"
-    else:
-        hash_columns = ", ".join(OUTPUT_COLUMNS)
-        dedup_sql = (
-            "SELECT * EXCLUDE (__row_hash) FROM (\n"
-            f"      SELECT *, hash(row({hash_columns})) AS __row_hash FROM final\n"
-            "    ) QUALIFY row_number() OVER (PARTITION BY __row_hash) = 1"
-        )
     return f"""
     WITH base AS (
       SELECT * FROM {base}
@@ -270,8 +342,7 @@ def build_transform_sql(base: str, dedup: str) -> str:
     price_ok AS (
       SELECT * EXCLUDE (price), try_cast(price AS DOUBLE) AS price
       FROM txt
-      WHERE try_cast(price AS DOUBLE) IS NOT NULL
-        AND try_cast(price AS DOUBLE) <> 0
+      WHERE {PRICE_OK_SQL}
     ),
     numeric_ok AS (
       SELECT * FROM price_ok
@@ -296,10 +367,22 @@ def build_transform_sql(base: str, dedup: str) -> str:
         month(try_cast(published_at AS TIMESTAMP)) AS published_month,
         day(try_cast(published_at AS TIMESTAMP)) AS published_day,
         dayname(try_cast(published_at AS TIMESTAMP)) AS published_weekday
-      FROM dir_ok
+        FROM dir_ok
     )
-    {dedup_sql}
+    SELECT * FROM final
     """
+
+
+def build_row_dedup_sql(dedup: str) -> str:
+    """Exact full-row dedup over the `stage` table."""
+    if dedup == "exact":
+        return "SELECT DISTINCT * FROM stage"
+    hash_columns = ", ".join(OUTPUT_COLUMNS)
+    return (
+        "SELECT * EXCLUDE (__row_hash) FROM (\n"
+        f"      SELECT *, hash(row({hash_columns})) AS __row_hash FROM stage\n"
+        "    ) QUALIFY row_number() OVER (PARTITION BY __row_hash) = 1"
+    )
 
 
 def main() -> None:
@@ -394,6 +477,10 @@ def main() -> None:
         f"scoped rows: {n_raw:,} "
         f"(Hanoi apartments, {cache_path.stat().st_size / 1e6:.1f} MB cache)"
     )
+    missing_before = missing_counts(con, base, RAW_COLUMNS, raw=True)
+    print("missing values before preprocessing (blank strings counted as missing):")
+    for column in RAW_COLUMNS:
+        print(f"  {column:<18} {missing_before[column]:>9,}")
 
     house_map = build_direction_map(con, base, "house_direction")
     balcony_map = build_direction_map(con, base, "balcony_direction")
@@ -404,7 +491,13 @@ def main() -> None:
     n_price = int(stats["price_ok"])
     n_numeric = int(stats["numeric_ok"])
 
-    print(f"after price cleanup: {n_price:,} (removed {n_raw - n_price:,})")
+    print("failed casts (non-empty value -> NULL):")
+    for column in CAST_CHECK_COLUMNS:
+        print(f"  {column:<16} {int(stats[f'castfail_{column}']):>9,}")
+    print(
+        f"after price cleanup: {n_price:,} (removed {n_raw - n_price:,}; "
+        f"of which price <= 0: {int(stats['price_nonpositive']):,})"
+    )
     print("numeric outliers per field:")
     for column in NUMERIC_BOUNDS:
         print(f"  {column:<16} {int(stats[f'viol_{column}']):>9,}")
@@ -415,9 +508,49 @@ def main() -> None:
     parquet_path = args.out_dir / f"{args.name}.parquet"
     csv_path = args.out_dir / f"{args.name}.csv"
 
-    transform_sql = build_transform_sql(base, args.dedup)
+    # Stage 1: clean rows -> stage. Stage 2: row dedup -> stage2.
+    # Stage 3: same-key dedup keeping newest published_at -> final_rows.
+    con.execute(f"CREATE OR REPLACE TEMP TABLE stage AS {build_transform_sql(base)}")
+    n_stage = count(con, "stage")
+    con.execute(f"CREATE OR REPLACE TEMP TABLE stage2 AS {build_row_dedup_sql(args.dedup)}")
+    n_row = count(con, "stage2")
+    print(f"after {args.dedup} row dedup: {n_row:,} (removed {n_stage - n_row:,})")
+
+    key = ", ".join(DUP_KEY)
+    n_dup_groups, n_conflict_groups = con.execute(
+        f"""
+        SELECT
+          count(*) FILTER (WHERE n > 1) AS dup_groups,
+          count(*) FILTER (WHERE n > 1 AND np > 1) AS conflict_groups
+        FROM (
+          SELECT count(*) AS n, count(DISTINCT price) AS np
+          FROM stage2 GROUP BY {key}
+        )
+        """
+    ).fetchone()
     con.execute(
-        f"COPY ({transform_sql}) TO '{parquet_path.as_posix()}' "
+        f"""
+        CREATE OR REPLACE TEMP TABLE final_rows AS
+        SELECT * FROM stage2
+        QUALIFY row_number() OVER (
+          PARTITION BY {key}
+          ORDER BY published_at DESC NULLS LAST, price DESC
+        ) = 1
+        """
+    )
+    n_final_pre_write = count(con, "final_rows")
+    print(f"key duplicate groups (same {len(DUP_KEY)} attributes): {n_dup_groups:,}")
+    print(
+        f"  of which different prices: {n_conflict_groups:,} "
+        "(resolved by keeping newest published_at)"
+    )
+    print(
+        f"after key dedup: {n_final_pre_write:,} "
+        f"(removed {n_row - n_final_pre_write:,})"
+    )
+
+    con.execute(
+        f"COPY (SELECT * FROM final_rows) TO '{parquet_path.as_posix()}' "
         "(FORMAT PARQUET)"
     )
     con.execute(
@@ -428,10 +561,14 @@ def main() -> None:
     n_final = con.execute(
         f"SELECT count(*) FROM read_parquet('{parquet_path.as_posix()}')"
     ).fetchone()[0]
-    print(
-        f"after {args.dedup} dedup: {n_final:,} "
-        f"(removed {n_numeric - n_final:,})"
+
+    missing_after = missing_counts(
+        con, f"read_parquet('{parquet_path.as_posix()}')", OUTPUT_COLUMNS, raw=False
     )
+    print("missing values after preprocessing:")
+    for column in OUTPUT_COLUMNS:
+        print(f"  {column:<18} {missing_after[column]:>9,}")
+
     print(f"wrote {parquet_path} ({parquet_path.stat().st_size / 1e6:.1f} MB)")
     print(f"wrote {csv_path} ({csv_path.stat().st_size / 1e6:.1f} MB)")
     print(f"final rows: {n_final:,}")
