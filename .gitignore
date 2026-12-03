@@ -9,3 +9,5 @@ data/raw/
 # Generated preprocessing outputs
 data/processed/_*/
 data/.duckdb_tmp/
+# The CSV is ~240 MB (over GitHub's 100 MB limit). Only the parquet is shipped.
+data/processed/*.csv
