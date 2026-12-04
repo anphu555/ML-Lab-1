@@ -32,7 +32,7 @@ from .config import (
 from .text import text_expr
 
 # Source columns stored as text; blank strings count as missing before cleaning.
-TEXT_SOURCE_COLUMNS = set(TEXT_FIELDS) | {"house_direction", "balcony_direction", "price", "published_at"}
+TEXT_SOURCE_COLUMNS = set(TEXT_FIELDS) | {"house_direction", "price", "published_at"}
 RAW_COLUMNS = [c for c in OUTPUT_COLUMNS if not c.startswith("published_") or c == "published_at"]
 
 

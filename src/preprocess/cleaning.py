@@ -4,11 +4,13 @@ Stage order (each stage writes a temp table; removed counts are recorded):
   1. text normalization + zero-width removal (no rows dropped)
   2. price: NULL / unparseable / <= 0 dropped
   3. numeric bounds (NUMERIC_BOUNDS, NULL allowed)
-  4. direction canonicalization (no rows dropped)
-  5. published_at parsed; unparseable/NULL dropped
-  6. duplicate key (DUP_KEY): keep newest published_at, ties -> higher price
-  7. count fields cast to INTEGER (asserted integer-valued first)
-  8. price_billion = price / 1e9 and price/m2 percentile filter
+  4. house_direction canonicalization (no rows dropped)
+  5. duplicate key (DUP_KEY): keep newest published_at (text order), ties -> higher price
+  6. count fields cast to INTEGER (asserted integer-valued first)
+  7. price_billion = price / 1e9 and absolute price/m2 bounds
+
+published_at stays a VARCHAR (no cast, no derived date columns); rows with
+NULL/blank published_at are kept.
 """
 from __future__ import annotations
 
@@ -106,49 +108,28 @@ def run_cleaning(con: duckdb.DuckDBPyConnection, base: str, log=print) -> CleanR
     con.execute(f"CREATE OR REPLACE TEMP TABLE s_bounds AS SELECT * FROM s_price WHERE {bounds_sql()}")
     res.removed["numeric bounds"] = n_before - _count(con, "SELECT count(*) FROM s_bounds")
 
-    # 4. directions (no rows dropped) -------------------------------------------
+    # 4. house direction (no rows dropped) ----------------------------------------
     _direction_map(con, "s_bounds", "house_direction", "house_map")
-    _direction_map(con, "s_bounds", "balcony_direction", "balcony_map")
     con.execute(
         """
         CREATE OR REPLACE TEMP TABLE s_dir AS
         SELECT
-          t.* EXCLUDE (house_direction, balcony_direction),
-          COALESCE(hm.canon, 'Không rõ') AS house_direction,
-          COALESCE(bm.canon, 'Không rõ') AS balcony_direction
+          t.* EXCLUDE (house_direction),
+          COALESCE(hm.canon, 'Không rõ') AS house_direction
         FROM s_bounds t
         LEFT JOIN house_map hm ON t.house_direction IS NOT DISTINCT FROM hm.raw
-        LEFT JOIN balcony_map bm ON t.balcony_direction IS NOT DISTINCT FROM bm.raw
         """
     )
 
-    # 5. dates --------------------------------------------------------------------
-    ts = "try_cast(published_at AS TIMESTAMP)"
-    n_before = _count(con, "SELECT count(*) FROM s_dir")
-    con.execute(
-        f"""
-        CREATE OR REPLACE TEMP TABLE s_date AS
-        SELECT
-          * EXCLUDE (published_at),
-          {ts} AS published_at,
-          year({ts}) AS published_year,
-          month({ts}) AS published_month,
-          day({ts}) AS published_day,
-          dayname({ts}) AS published_weekday
-        FROM s_dir WHERE {ts} IS NOT NULL
-        """
-    )
-    res.removed["published_at NULL or unparseable"] = n_before - _count(con, "SELECT count(*) FROM s_date")
-
-    # 6. duplicate key -----------------------------------------------------------
+    # 5. duplicate key -----------------------------------------------------------
     key = ", ".join(DUP_KEY)
-    n_before = _count(con, "SELECT count(*) FROM s_date")
+    n_before = _count(con, "SELECT count(*) FROM s_dir")
     groups, conflicts = con.execute(
         f"""
         SELECT
           count(*) FILTER (WHERE n > 1),
           count(*) FILTER (WHERE n > 1 AND np > 1)
-        FROM (SELECT count(*) AS n, count(DISTINCT price) AS np FROM s_date GROUP BY {key})
+        FROM (SELECT count(*) AS n, count(DISTINCT price) AS np FROM s_dir GROUP BY {key})
         """
     ).fetchone()
     res.info["key_duplicate_groups"] = groups
@@ -156,7 +137,7 @@ def run_cleaning(con: duckdb.DuckDBPyConnection, base: str, log=print) -> CleanR
     con.execute(
         f"""
         CREATE OR REPLACE TEMP TABLE s_key AS
-        SELECT * FROM s_date
+        SELECT * FROM s_dir
         QUALIFY row_number() OVER (
           PARTITION BY {key}
           ORDER BY published_at DESC NULLS LAST, price DESC
@@ -165,12 +146,12 @@ def run_cleaning(con: duckdb.DuckDBPyConnection, base: str, log=print) -> CleanR
     )
     res.removed["duplicate key (keep newest)"] = n_before - _count(con, "SELECT count(*) FROM s_key")
 
-    # 7. integer count fields -----------------------------------------------------
+    # 6. integer count fields -----------------------------------------------------
     checks.check_integer_counts(con, "s_key")
     replace_sql = ", ".join(f"CAST({c} AS INTEGER) AS {c}" for c in INTEGER_COUNT_COLUMNS)
     con.execute(f"CREATE OR REPLACE TEMP TABLE s_int AS SELECT * REPLACE ({replace_sql}) FROM s_key")
 
-    # 8. price/m2 absolute bounds and target ----------------------------------------
+    # 7. price/m2 absolute bounds and target ----------------------------------------
     ppm2 = "price / area / 1e6"
     lo, hi = PRICE_PER_M2_BOUNDS
     res.ppm2_bounds = (float(lo), float(hi))

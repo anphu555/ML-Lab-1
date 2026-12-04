@@ -19,8 +19,6 @@ SCOPE_PROVINCE = "Hà Nội"
 SCOPE_PROPERTY_TYPE = "Căn hộ chung cư"
 
 TEXT_FIELDS = [
-    "name",
-    "description",
     "property_type_name",
     "province_name",
     "district_name",
@@ -28,17 +26,14 @@ TEXT_FIELDS = [
     "street_name",
     "project_name",
 ]
-DIRECTION_FIELDS = ["house_direction", "balcony_direction"]
+DIRECTION_FIELDS = ["house_direction"]
 
 # (lo, hi). hi=None means no upper bound (only the lower bound is enforced).
 NUMERIC_BOUNDS = {
     "area": (1, 100_000),
     "floor_count": (1, 100),
-    "road_width": (0.5, 200),
     "bedroom_count": (0, None),
     "bathroom_count": (0, None),
-    "frontage_width": (0, None),
-    "house_depth": (0, None),
 }
 
 # Count fields stored as DOUBLE in the source. Cast to INTEGER after the NULL
@@ -49,12 +44,11 @@ INTEGER_COUNT_COLUMNS = ["bedroom_count", "bathroom_count", "floor_count"]
 # above the top of the Grand Hanoi resale range (488-888 mVND/m2).
 PRICE_PER_M2_BOUNDS = (5, 1000)
 
-# Duplicate key (17 attributes). Rows equal on all of these are duplicates; the
+# Duplicate key (11 attributes). Rows equal on all of these are duplicates; the
 # newest published_at is kept (ties: higher price). price and published_at are
-# deliberately NOT in the key.
+# deliberately NOT in the key. name/description are listing text, not apartment
+# attributes, so they are excluded.
 DUP_KEY = [
-    "name",
-    "description",
     "property_type_name",
     "province_name",
     "district_name",
@@ -63,13 +57,9 @@ DUP_KEY = [
     "project_name",
     "area",
     "floor_count",
-    "frontage_width",
-    "house_depth",
-    "road_width",
     "bedroom_count",
     "bathroom_count",
     "house_direction",
-    "balcony_direction",
 ]
 
 # Columns read from the source that are passed through cleaning unchanged or cast.
@@ -77,19 +67,13 @@ SOURCE_OTHER_COLUMNS = [
     "price",
     "area",
     "floor_count",
-    "frontage_width",
-    "house_depth",
-    "road_width",
     "bedroom_count",
     "bathroom_count",
     "house_direction",
-    "balcony_direction",
     "published_at",
 ]
 
 OUTPUT_COLUMNS = [
-    "name",
-    "description",
     "property_type_name",
     "province_name",
     "district_name",
@@ -98,19 +82,11 @@ OUTPUT_COLUMNS = [
     "project_name",
     "area",
     "floor_count",
-    "frontage_width",
-    "house_depth",
-    "road_width",
     "bedroom_count",
     "bathroom_count",
     "price",
     "house_direction",
-    "balcony_direction",
     "published_at",
-    "published_year",
-    "published_month",
-    "published_day",
-    "published_weekday",
 ]
 # Target used by the modelling code (billion VND).
 FINAL_COLUMNS = OUTPUT_COLUMNS + ["price_billion"]

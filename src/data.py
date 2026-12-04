@@ -21,7 +21,7 @@ TEST_SIZE = 0.2
 TARGET = "price_billion"  # price in tỷ VND (1e9 VND)
 
 NUMERIC = ["area", "bedroom_count", "bathroom_count"]
-CATEGORICAL = ["district_name", "house_direction", "balcony_direction"]
+CATEGORICAL = ["district_name", "house_direction"]
 BINARY = ["has_project"]  # 1 if the listing names a project, else 0 (derived from project_name)
 FEATURES = NUMERIC + CATEGORICAL + BINARY
 # Canonical compass directions (the "Không rõ" / "Khác" values are also valid categories).

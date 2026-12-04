@@ -60,16 +60,23 @@ def test_directions_canonicalized(con):
     assert got == sorted(["Tây Bắc", "Không rõ", "Khác", "Không rõ"])
 
 
-def test_unparseable_published_at_removed(con):
-    res = _run(con, [{}, {"published_at": "not a date"}])
-    assert res.removed["published_at NULL or unparseable"] == 1
+def test_published_at_kept_verbatim(con):
+    res = _run(con, [
+        {"district_name": "A", "published_at": "not a date"},
+        {"district_name": "B", "published_at": None},
+        {},
+    ])
+    assert "published_at NULL or unparseable" not in res.removed
+    rows = con.execute("SELECT published_at FROM s_key").fetchall()
+    assert ("not a date",) in rows
+    assert any(v[0] is None for v in rows)
 
 
 def test_text_noise_cleaned_in_output(con):
-    _run(con, [{"name": "Ca\u200bn  hộ", "description": "🏠 đẹp"}])
-    name, desc = con.execute("SELECT name, description FROM s_text").fetchone()
-    assert name == "Can hộ"
-    assert desc == "🏠 đẹp"
+    _run(con, [{"project_name": "Ca\u200bn  hộ", "district_name": "Đống  Đa"}])
+    project, district = con.execute("SELECT project_name, district_name FROM s_text").fetchone()
+    assert project == "Can hộ"
+    assert district == "Đống Đa"
 
 
 def test_counts_cast_to_integer_and_target_added(con):
@@ -89,10 +96,10 @@ def test_non_integer_count_fails_before_cast(con):
 def test_ppm2_bounds_remove_low_and_high(con):
     # price/m2 = price / area / 1e6 (million VND per m2)
     rows = [
-        {"name": "ok", "price": "3500000000"},             # 50 mVND/m2 kept
-        {"name": "low", "price": "100000000"},             # ~1.4 mVND/m2 < 5
-        {"name": "high", "price": "100000000000"},         # 1428 mVND/m2 > 1000
-        {"name": "edge-high", "price": "70000000000"},     # exactly 1000 kept
+        {"district_name": "A", "price": "3500000000"},             # 50 mVND/m2 kept
+        {"district_name": "B", "price": "100000000"},              # ~1.4 mVND/m2 < 5
+        {"district_name": "C", "price": "100000000000"},           # 1428 mVND/m2 > 1000
+        {"district_name": "D", "price": "70000000000"},            # exactly 1000 kept
     ]
     res = _run(con, rows)
     assert res.removed["price/m2 outside [5, 1000]"] == 2

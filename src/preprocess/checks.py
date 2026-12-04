@@ -62,7 +62,7 @@ def check_bounds(con, rel: str, bounds: dict = NUMERIC_BOUNDS) -> None:
             _fail(f"{bad} rows of {col} outside [{lo}, {hi}]")
 
 
-def check_directions(con, rel: str, cols=("house_direction", "balcony_direction")) -> None:
+def check_directions(con, rel: str, cols=("house_direction",)) -> None:
     allowed = ", ".join("'" + v.replace("'", "''") + "'" for v in CANONICAL_DIRECTIONS)
     for col in cols:
         bad = _scalar(
@@ -70,12 +70,6 @@ def check_directions(con, rel: str, cols=("house_direction", "balcony_direction"
         )
         if bad:
             _fail(f"{bad} rows of {col} not in canonical set")
-
-
-def check_published(con, rel: str) -> None:
-    bad = _scalar(con, f"SELECT count(*) FROM {rel} WHERE published_at IS NULL")
-    if bad:
-        _fail(f"{bad} rows with published_at NULL")
 
 
 def check_key_unique(con, rel: str, key: list[str] = DUP_KEY) -> None:
@@ -128,7 +122,6 @@ def run_all(con, rel: str, ppm2_bounds: tuple[float, float]) -> None:
     check_price(con, rel)
     check_bounds(con, rel)
     check_directions(con, rel)
-    check_published(con, rel)
     check_key_unique(con, rel)
     check_no_control_chars(con, rel)
     check_integer_counts(con, rel)

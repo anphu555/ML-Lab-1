@@ -50,12 +50,11 @@ with left:
     baths = st.slider("Bathrooms", 1, 5, 2)
     dirs = DIRECTIONS + ["Khác", "Không rõ"]
     house_dir = st.selectbox("House direction", dirs, index=len(dirs) - 1)
-    balcony_dir = st.selectbox("Balcony direction", dirs, index=len(dirs) - 1)
     has_project = st.checkbox("Part of a named project", value=True)
     X = pd.DataFrame([{
         "area": area, "bedroom_count": beds, "bathroom_count": baths,
         "district_name": district, "house_direction": house_dir,
-        "balcony_direction": balcony_dir, "has_project": int(has_project),
+        "has_project": int(has_project),
     }])
     pred = float(model(row.module).predict(X)[0])
     st.metric("Predicted price", f"{pred:.2f} tỷ VND", help=f"≈ {pred * 1000 / area:.1f} triệu/m²")
