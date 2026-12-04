@@ -4,6 +4,7 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 *.pdf
+.pytest_cache/
 
 # Local datasets and DuckDB temp spill (gitignored)
 dataset/
