@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT_DIR = ROOT / "data" / "processed"
 DEFAULT_TEMP_DIR = ROOT / "data" / ".duckdb_tmp"
+DEFAULT_RAW_DIR = ROOT / "data" / "raw"
 DEFAULT_NAME = "vietnam_real_estates_clean"
 
 N_SHARDS = 10
