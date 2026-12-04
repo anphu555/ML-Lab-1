@@ -2,8 +2,8 @@ import duckdb
 import pandas as pd
 import pytest
 
-from src.preprocess import checks
-from src.preprocess.config import FINAL_COLUMNS
+from data.preprocess import checks
+from data.preprocess.config import FINAL_COLUMNS
 
 
 @pytest.fixture

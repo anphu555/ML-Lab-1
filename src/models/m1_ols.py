@@ -3,7 +3,7 @@
 Reference implementation: copy this file's structure for models 2-5.
 Every model file must define NAME, DESCRIPTION and build_model() returning an
 unfitted sklearn estimator that takes the raw feature DataFrame from
-src.data.load_split() and predicts price in tỷ VND.
+data.loader.load_split() and predicts price in tỷ VND.
 """
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
@@ -11,7 +11,7 @@ from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from src.data import BINARY, CATEGORICAL, NUMERIC
+from data.loader import BINARY, CATEGORICAL, NUMERIC
 
 NAME = "M1 OLS baseline"
 DESCRIPTION = "Plain linear regression: median-imputed, scaled numerics, one-hot categoricals, has_project."

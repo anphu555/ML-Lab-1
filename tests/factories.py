@@ -1,4 +1,4 @@
-"""Synthetic raw rows shaped like the scoped source (see src/preprocess/cleaning.py)."""
+"""Synthetic raw rows shaped like the scoped source (see data/preprocess/cleaning.py)."""
 import pandas as pd
 
 RAW_DEFAULTS = {

@@ -7,12 +7,14 @@ bathrooms, district, house direction and whether the unit belongs to a named pro
 
 - Source: [Tinix Vietnam Real Estate Listings 2025–2026](https://huggingface.co/datasets/tinixai/vietnam-real-estates)
   (TiniX AI, CC BY-NC 4.0), filtered to `province_name = Hà Nội`, `property_type_name = Căn hộ chung cư`.
-- `src/preprocess/` works in two steps. `scripts/download_raw.py` fetches the scoped listings from
-  the 10 remote shards into `data/raw/vietnam_real_estates_clean_raw.parquet` (~129 MB, gitignored);
-  `scripts/preprocess_full.py` cleans that file offline into
-  `data/processed/vietnam_real_estates_clean.parquet` (111,494 rows, committed, ~2.5 MB).
-- Price is VND. `price_billion` (= price / 1e9) is the modelling target. Rules are in `PREPROCESSING.md`.
-- `src/data.py` reads the parquet, derives `has_project` (1 if `project_name` is set), and defines the
+- `data/preprocess/` works in two steps. `data/download_raw.py` fetches the scoped listings from
+  the 10 remote shards into `dataset/raw/vietnam_real_estates_clean_raw.parquet` (~129 MB, gitignored);
+  `data/preprocess_full.py` cleans that file offline into
+  `dataset/processed/vietnam_real_estates_clean.parquet` (111,494 rows, gitignored, ~2.5 MB).
+- `dataset/` is gitignored locally. To build or refresh the dataset from Hugging Face, run
+  `python data/download_raw.py` followed by `python data/preprocess_full.py`.
+- Price is VND. `price_billion` (= price / 1e9) is the modelling target. Rules are in `docs/PREPROCESSING.md`.
+- `data/loader.py` reads the parquet, derives `has_project` (1 if `project_name` is set), and defines the
   **single shared 80/20 train/test split (seed 42)** that every model uses.
 
 ## Columns
@@ -37,8 +39,8 @@ One row per Hanoi apartment listing (13 columns).
 
 Notes:
 
-- `has_project` is not stored; `src/data.py` derives it as `project_name IS NOT NULL` (1/0).
-- `floor_count` is removed (99.7% missing, not used as a feature).
+- `has_project` is not stored; `data/loader.py` derives it as `project_name IS NOT NULL` (1/0).
+- `floor_count` and `balcony_direction` are removed.
 - Model features are `area`, `bedroom_count`, `bathroom_count`, `district_name`,
   `house_direction`, and `has_project`.
 
@@ -56,29 +58,30 @@ pip install -r requirements.txt
 
 ```bash
 python -m pytest                              # unit tests (tests/)
-python -m src.data                            # print the processed table summary and split sizes
-python -m src.train_all                       # train implemented models -> results/metrics.csv, results/models/
-streamlit run app/app.py                      # the application (needs train_all output)
+python -m data.loader                         # print the processed table summary and split sizes
+python eda/pre_model_check.py                 # run pre-model EDA checks -> eda/output/figures/pre_model/
+python -m src.train_all                       # train implemented models -> src/metrics.csv, src/weights/
+python -m src.post_model_check --model m1_ols # post-model residual diagnostics -> eda/output/
+streamlit run src/app.py                      # the application (needs train_all output)
 ```
 
-Rebuild the processed parquet (optional, since the parquet is committed). Downloading is the only
-network step; cleaning is offline:
+Rebuild the processed parquet locally (downloading is the only network step; cleaning is offline):
 
 ```bash
-python scripts/download_raw.py         # fetch raw rows (fails if the cache exists)
-python scripts/download_raw.py --force # replace an existing raw cache
-python scripts/preprocess_full.py      # clean the cached raw rows -> data/processed/
+python data/download_raw.py         # fetch raw rows (fails if the cache exists)
+python data/download_raw.py --force # replace an existing raw cache
+python data/preprocess_full.py      # clean the cached raw rows -> dataset/processed/
 ```
 
 Smoke test on a small subset (distinct `--name` keeps its raw cache separate):
 
 ```bash
-python scripts/download_raw.py --shard 0 --limit 20000 --name sample_clean
-python scripts/preprocess_full.py --name sample_clean --out-dir data/processed/_smoke
+python data/download_raw.py --shard 0 --limit 20000 --name sample_clean
+python data/preprocess_full.py --name sample_clean --out-dir dataset/processed/_smoke
 ```
 
-On Windows consoles, set `PYTHONIOENCODING=utf-8` before `python -m src.train_all`, because the
-Vietnamese output otherwise fails with a cp1252 error.
+On Windows consoles, set `PYTHONIOENCODING=utf-8` (or run `python -X utf8 ...`) before `python -m src.train_all`,
+because the Vietnamese output otherwise fails with a cp1252 error.
 
 ## Models (one per member)
 
@@ -97,22 +100,28 @@ predict price in tỷ VND; never touch the test set while tuning (use CV on the 
 ## Layout
 
 ```
-app/app.py                       Streamlit app (reads results/ and data/processed/)
-scripts/download_raw.py          network step: fetch the scoped raw parquet (--force to replace)
-scripts/preprocess_full.py       offline step: clean the cached raw parquet
-scripts/fetch_data.py            legacy: downloads a raw CSV to data/raw/ (not used by the pipeline)
-src/preprocess/                  pipeline: config, duck, direction, text, cleaning, checks, pipeline
-src/data.py                      loads the processed parquet, derives has_project, shared split
-src/evaluate.py                  MAE, MSE, RMSE, R², MAPE
-src/models/                      one file per model (m1 implemented; m2–m5 TODO)
-src/train_all.py                 trains all implemented models, writes results/
+dataset/                         gitignored local data (raw/, processed/, .duckdb_tmp/)
+data/
+  loader.py                      loads dataset/processed/*.parquet, derives has_project, shared split
+  download_raw.py                network step: fetch the scoped raw parquet (--force to replace)
+  preprocess_full.py             offline step: clean the cached raw parquet
+  fetch_data.py                  legacy: downloads a raw CSV to dataset/raw/ (not used by the pipeline)
+  preprocess/                    pipeline: config, duck, direction, text, cleaning, checks, pipeline
+eda/
+  01_eda.ipynb                   EDA notebook (categorical & target analysis)
+  02_pre_model_check.ipynb       pre-model dataset check notebook
+  pre_model_check.py             CLI runner for 02_pre_model_check.ipynb
+  output/                        figures/, pre_model & post_model reports/metrics
+src/
+  app.py                         Streamlit app (reads src/metrics.csv, src/weights/, dataset/processed/)
+  evaluate.py                    MAE, MSE, RMSE, R², MAPE
+  train_all.py                   trains all implemented models, writes src/metrics.csv & src/weights/
+  post_model_check.py            post-model Gauss-Markov & residual diagnostics
+  metrics.csv                    train/test metrics comparison table
+  models/                        one file per model (m1 implemented; m2–m5 TODO)
+  weights/                       saved model weights (*.joblib)
 tests/                           pytest unit tests (direction, text, cleaning, checks, pipeline)
+docs/                            1. data_preparation/, 2. eda/, 3. models/, 4. experiment_analysis/, *.md
 pytest.ini                       pytest configuration
 requirements.txt                 pinned dependencies (includes pytest)
-data/processed/                  processed parquet (committed); *.csv is gitignored (too large)
-data/raw/                        scoped raw parquet cache (gitignored, written by download_raw.py)
-data/.duckdb_tmp/                DuckDB spill directory (gitignored, recreated per run)
-results/                         metrics.csv, models/*.joblib, figures/*.png
-notebooks/01_eda.ipynb           EDA notebook (tasks 2–6 partly TODO; outputs predate the current data)
-PREPROCESSING.md                 preprocessing rules and run instructions
 ```

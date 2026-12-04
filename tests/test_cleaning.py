@@ -2,8 +2,8 @@ import duckdb
 import pytest
 
 from factories import raw_frame
-from src.preprocess import checks
-from src.preprocess.cleaning import FINAL_TABLE, run_cleaning
+from data.preprocess import checks
+from data.preprocess.cleaning import FINAL_TABLE, run_cleaning
 
 
 @pytest.fixture
