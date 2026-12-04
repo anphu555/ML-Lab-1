@@ -2,12 +2,12 @@
 
 ## 1. Mục tiêu và Phạm vi
 
-- **Mục tiêu:** Đánh giá hoàn toàn **trước khi xây dựng/fit bất kỳ mô hình nào** xem tập dữ liệu `data/processed/hanoi_apartments_clean.csv` có thỏa mãn các điều kiện tiền đề để làm **Linear Regression tốt** hay không.
+- **Mục tiêu:** Đánh giá hoàn toàn **trước khi xây dựng/fit bất kỳ mô hình nào** xem tập dữ liệu `dataset/processed/vietnam_real_estates_clean.parquet` có thỏa mãn các điều kiện tiền đề để làm **Linear Regression tốt** hay không.
 - **Cấu trúc biến kiểm tra:**
   - **Label (biến mục tiêu):** `price_billion`
-  - **Inputs (8 biến đầu vào):** `area`, `bedroom_count`, `bathroom_count`, `district_name`, `house_direction`, `balcony_direction`, `has_project`, `published_at`
+  - **Inputs (7 biến đầu vào):** `area`, `bedroom_count`, `bathroom_count`, `district_name`, `house_direction`, `has_project` (suy từ `project_name`), `published_at`
 - **Nguyên tắc:**
-  - Không dùng lại code cũ; chỉ làm việc trực tiếp trên dữ liệu thô trong CSV.
+  - Không dùng lại code cũ; chỉ làm việc trực tiếp trên dữ liệu trong Parquet.
   - Không fit mô hình dự đoán giá $y$ hay dùng phần dư $e_i$ — toàn bộ kiểm tra chỉ dựa trên thống kê mô tả, tương quan, phân nhóm, biểu đồ không tham số và cấu trúc ma trận $X$.
   - Nên tách sẵn tập Train (80%) để thực hiện các phép thăm dò quyết định phép biến đổi, giữ nguyên tập Test (20%) chưa chạm tới cho giai đoạn mô hình hóa sau này.
 
@@ -15,7 +15,7 @@
 
 ## 2. Bản đồ Kiểm tra Trước Khi Có Model
 
-| Giai đoạn | Nội dung kiểm tra | Liên hệ quy luật (`PROMPT.md` & Lý thuyết) |
+| Giai đoạn | Nội dung kiểm tra | Liên hệ quy luật ([Gauss-Markov.md](Gauss-Markov.md) & Lý thuyết) |
 | :--- | :--- | :--- |
 | **GĐ 1** | Toàn vẹn dữ liệu, trùng lặp `X`, Pure Error ($R^2_{\max}$), xu hướng `published_at` | Giả định #1 (`{x_i, y_i}` độc lập) & Giới hạn thông tin của dữ liệu |
 | **GĐ 2** | Phân phối `price_billion` vs. `log(price_billion)` và độ phân tán theo từng khoảng `area` | Cảnh báo sớm cho Giả định #2 (Homoskedasticity) & #5 (Chuẩn) |
@@ -30,13 +30,13 @@
 ### Giai đoạn 1: Kiểm toán Dữ liệu, Tính độc lập & Trần nhiễu nội tại
 
 1. **Bước 1.1 — Kiểm tra kiểu dữ liệu, giá trị khuyết và điểm dị biệt thô**
-   - Đọc trực tiếp `data/processed/hanoi_apartments_clean.csv`.
-   - Kiểm tra giá trị `NaN`/rỗng trên cả 9 cột.
+   - Đọc trực tiếp `dataset/processed/vietnam_real_estates_clean.parquet`.
+   - Kiểm tra giá trị `NaN`/rỗng trên các cột kiểm tra.
    - Tính bảng phân vị (`min`, `p01`, `p25`, `median`, `mean`, `p75`, `p99`, `max`) cho `price_billion` và các biến số (`area`, `bedroom_count`, `bathroom_count`, `has_project`).
    - *Tiêu chí:* Không có giá trị thiếu hoặc phi lý (như `area <= 0`, `price_billion <= 0`); ghi nhận nếu đuôi `p99–max` nhảy vọt quá xa (nguy cơ outlier kéo lệch OLS).
 
 2. **Bước 1.2 — Kiểm tra trùng lặp Input & Ước lượng trần $R^2_{\max}$ (Giả định #1)**
-   - Kiểm tra số dòng trùng lặp hoàn toàn trên 7 biến tĩnh (`area`, `bedroom_count`, `bathroom_count`, `district_name`, `house_direction`, `balcony_direction`, `has_project`) và trên cả 8 biến (gồm `published_at`).
+   - Kiểm tra số dòng trùng lặp hoàn toàn trên 6 biến tĩnh (`area`, `bedroom_count`, `bathroom_count`, `district_name`, `house_direction`, `has_project`) và trên cả 7 biến (gồm `published_at`).
    - Nhóm các dòng có **cùng hệt bộ giá trị input `X`** và tính độ biến thiên giá `price_billion` ngay trong nội bộ từng nhóm giống nhau đó (**Pure Error**):
      $$R^2_{\max} = 1 - \frac{\sum_{g} \sum_{i \in g} (y_{gi} - \bar{y}_g)^2}{\sum_{i} (y_i - \bar{y})^2}$$
    - *Ý nghĩa:* $R^2_{\max}$ là giới hạn trên tuyệt đối mà **mọi mô hình** dùng bộ `X` này đều không vượt qua được. Nếu $R^2_{\max}$ thấp (vd. $< 0.70$), nguyên nhân là dữ liệu thiếu biến phân biệt (tên dự án, tầng, nội thất, phường), không phải lỗi của Linear Regression.
@@ -88,7 +88,7 @@
 
 ---
 
-### Giai đoạn 4: Kiểm tra Biến Phân loại (`district_name`, `house_direction`, `balcony_direction`) & `has_project`
+### Giai đoạn 4: Kiểm tra Biến Phân loại (`district_name`, `house_direction`) & `has_project`
 
 1. **Bước 4.1 — Thống kê tần suất, độ thưa và nhãn `"Không rõ"`**
    - Đếm số danh mục duy nhất, tỷ lệ `"Không rõ"` / `"Khác"`, và số danh mục hiếm (`< 1%` hoặc `< 50` dòng) của từng biến phân loại.
@@ -130,5 +130,5 @@
 
 **Kết luận hành động ngay sau khi chạy xong kế hoạch:**
 - Nếu đạt ở cột **Điều kiện Đạt cho Linear thô** → Tiến hành xây OLS chuẩn trên biến gốc.
-- Nếu đạt ở cột **Điều kiện Đạt sau Biến đổi** → Tiến hành xây Linear Regression với đúng các phép biến đổi đã chứng minh ở trên (ví dụ `log(price_billion)`, thêm tương tác `area × district_name`, đưa `published_at` vào, lọc biến phân loại nhiễu), sau đó mới kiểm tra lại phần dư theo [PROMPT.md](file:///d:/uni-2026/ML-Lab-1/PROMPT.md).
+- Nếu đạt ở cột **Điều kiện Đạt sau Biến đổi** → Tiến hành xây Linear Regression với đúng các phép biến đổi đã chứng minh ở trên (ví dụ `log(price_billion)`, thêm tương tác `area × district_name`, đưa `published_at` vào, lọc biến phân loại nhiễu), sau đó mới kiểm tra lại phần dư theo [Gauss-Markov.md](Gauss-Markov.md).
 - Nếu rơi vào cột **Cảnh báo** ở mục (1) hoặc (3) → Cần bổ sung thêm dữ liệu/đặc trưng mới trước khi kỳ vọng mô hình tuyến tính đạt độ chính xác cao.

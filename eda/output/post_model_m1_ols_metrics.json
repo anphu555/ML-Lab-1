@@ -1,158 +1,169 @@
 {
-  "data_path": "D:\\uni-2026\\ML-Lab-1\\dataset\\processed\\vietnam_real_estates_clean.parquet",
+  "data_path": "dataset/processed/vietnam_real_estates_clean.parquet",
   "module": "m1_ols",
   "model_name": "M1 OLS baseline",
   "description": "Plain linear regression: median-imputed, scaled numerics, one-hot categoricals, has_project.",
   "diagnostic_scale": "raw (price_billion)",
   "train_metrics_billion": {
-    "MAE": 2.1828,
-    "MSE": 25.9237,
-    "RMSE": 5.0915,
-    "R2": 0.595,
-    "MAPE_%": 28.0043
+    "MAE": 2.1843,
+    "MSE": 26.3998,
+    "RMSE": 5.1381,
+    "R2": 0.6605,
+    "MAPE_%": 28.1025
   },
   "test_metrics_billion": {
-    "MAE": 2.1982,
-    "MSE": 26.0138,
-    "RMSE": 5.1004,
-    "R2": 0.7718,
-    "MAPE_%": 28.436
+    "MAE": 2.1922,
+    "MSE": 24.1097,
+    "RMSE": 4.9102,
+    "R2": 0.5912,
+    "MAPE_%": 28.0435
   },
   "normality_gm5": {
-    "resid_mean": 0.0,
-    "resid_std": 5.0916,
-    "resid_skew": 11.0334,
-    "resid_excess_kurtosis": 352.044,
-    "jarque_bera_stat": 462356934.96,
+    "resid_mean": -0.003285,
+    "resid_std": 5.1381,
+    "resid_skew": 11.5568,
+    "resid_excess_kurtosis": 382.5542,
+    "jarque_bera_stat": 545819322.11,
     "jarque_bera_p": 0.0,
-    "pct_abs_z_gt_3": 1.048
+    "pct_abs_z_gt_3": 1.035
   },
   "homoscedasticity_gm2": {
-    "resid_std_max_over_min_across_fitted_deciles": 11.23,
+    "resid_std_max_over_min_across_fitted_deciles": 11.47,
     "resid_iqr_max_over_min_across_fitted_deciles": 6.56,
-    "breusch_pagan_lm": 11493.74,
+    "breusch_pagan_lm": 8782.24,
     "breusch_pagan_lm_p": 0.0,
-    "breusch_pagan_f": 356.44,
+    "breusch_pagan_f": 263.17,
     "breusch_pagan_f_p": 0.0
   },
   "autocorrelation_gm3": {
-    "durbin_watson_time_ordered": 1.914,
-    "monthly_mean_resid_min": -1.1148,
-    "monthly_mean_resid_max": 0.7347,
+    "durbin_watson_time_ordered": 1.9274,
+    "monthly_mean_resid_min": -1.1008,
+    "monthly_mean_resid_max": 0.6844,
     "monthly_resid": [
       {
         "month": "2025-06",
-        "count": 5214.0,
-        "mean": -1.1148,
-        "median": -1.2251,
-        "std": 5.0159
+        "count": 5353.0,
+        "mean": -1.1008,
+        "median": -1.2506,
+        "std": 5.1847
       },
       {
         "month": "2025-07",
-        "count": 8482.0,
-        "mean": -1.0797,
-        "median": -1.1562,
-        "std": 3.5347
+        "count": 8485.0,
+        "mean": -1.0835,
+        "median": -1.1627,
+        "std": 4.5275
       },
       {
         "month": "2025-08",
-        "count": 8526.0,
-        "mean": -0.7279,
-        "median": -0.9317,
-        "std": 4.2146
+        "count": 8442.0,
+        "mean": -0.7166,
+        "median": -0.9155,
+        "std": 4.1837
       },
       {
         "month": "2025-09",
-        "count": 8485.0,
-        "mean": -0.5809,
-        "median": -0.7569,
-        "std": 5.0791
+        "count": 8462.0,
+        "mean": -0.596,
+        "median": -0.7534,
+        "std": 5.0312
       },
       {
         "month": "2025-10",
-        "count": 9229.0,
-        "mean": -0.1045,
-        "median": -0.2686,
-        "std": 4.2934
+        "count": 9225.0,
+        "mean": -0.099,
+        "median": -0.2862,
+        "std": 4.2797
       },
       {
         "month": "2025-11",
-        "count": 9334.0,
-        "mean": 0.3167,
-        "median": 0.0301,
-        "std": 5.8289
+        "count": 9403.0,
+        "mean": 0.3592,
+        "median": 0.0382,
+        "std": 6.0008
       },
       {
         "month": "2025-12",
-        "count": 11492.0,
-        "mean": 0.413,
-        "median": 0.0827,
-        "std": 4.7638
+        "count": 11641.0,
+        "mean": 0.3727,
+        "median": 0.0729,
+        "std": 4.45
       },
       {
         "month": "2026-01",
-        "count": 7546.0,
-        "mean": 0.7347,
-        "median": 0.1804,
-        "std": 5.9875
+        "count": 7490.0,
+        "mean": 0.6719,
+        "median": 0.1689,
+        "std": 5.6374
       },
       {
         "month": "2026-02",
-        "count": 4669.0,
-        "mean": 0.7049,
-        "median": 0.2439,
-        "std": 5.7864
+        "count": 4645.0,
+        "mean": 0.6603,
+        "median": 0.2074,
+        "std": 5.5574
       },
       {
         "month": "2026-03",
-        "count": 16218.0,
-        "mean": 0.6494,
-        "median": 0.2669,
-        "std": 5.4975
+        "count": 16049.0,
+        "mean": 0.6844,
+        "median": 0.2863,
+        "std": 5.6702
       }
     ]
   },
   "feature_resid_corr_gm4": {
     "area": {
-      "pearson": -0.0,
-      "spearman": -0.18497
+      "pearson": 0.02183,
+      "spearman": -0.18045
     },
     "bedroom_count": {
-      "pearson": 0.01001,
-      "spearman": -0.17767
+      "pearson": 0.02231,
+      "spearman": -0.17254
     },
     "bathroom_count": {
-      "pearson": -0.00212,
-      "spearman": -0.25173
+      "pearson": 0.01727,
+      "spearman": -0.24425
     },
     "has_project": {
-      "pearson": -0.0,
-      "spearman": -0.07284
+      "pearson": 0.00142,
+      "spearman": -0.07213
     },
     "days_since_start": {
-      "pearson": 0.12612,
-      "spearman": 0.25144
+      "pearson": 0.12499,
+      "spearman": 0.25288
     }
   },
   "influence_and_inference": {
     "design_cols": 37,
     "rank_with_intercept": 38,
-    "condition_number": 2198.71,
-    "r2_diag_scale": 0.595,
-    "adj_r2_diag_scale": 0.5948,
-    "aic_diag_scale": 543544.4,
-    "bic_diag_scale": 543901.5,
+    "condition_number": 2250.06,
+    "r2_diag_scale": 0.6605,
+    "adj_r2_diag_scale": 0.6604,
+    "aic_diag_scale": 545167.4,
+    "bic_diag_scale": 545524.6,
     "leverage_threshold_2p_over_n": 0.000852,
-    "n_high_leverage_gt_2p_over_n": 2348,
-    "n_high_leverage_gt_3p_over_n": 1673,
+    "n_high_leverage_gt_2p_over_n": 2286,
+    "n_high_leverage_gt_3p_over_n": 1627,
     "n_singleton_leverage_eq_1": 1,
     "cooks_threshold_4_over_n": 4.48e-05,
-    "n_cooks_gt_4_over_n": 1948,
-    "n_cooks_gt_0_5": 4,
-    "n_cooks_gt_1_0": 3,
-    "max_finite_cooks_d": 2.4426
+    "n_cooks_gt_4_over_n": 1896,
+    "n_cooks_gt_0_5": 5,
+    "n_cooks_gt_1_0": 4,
+    "max_finite_cooks_d": 4.3482
   },
   "top_10_influential_train": [
+    {
+      "district_name": "Thanh Trì",
+      "area": 12446.0,
+      "bedroom_count": 3,
+      "bathroom_count": 2,
+      "actual_price_billion": 1120.14,
+      "pred_price_billion": 1056.91,
+      "leverage": 0.39695,
+      "cooks_d": 4.3482,
+      "name": "Nhà ở xã hội Sunrise Home Ngọc Hồi"
+    },
     {
       "district_name": "Thanh Xuân",
       "area": 5500.0,
@@ -160,8 +171,8 @@
       "bathroom_count": null,
       "actual_price_billion": 346.5,
       "pred_price_billion": 468.42,
-      "leverage": 0.12421,
-      "cooks_d": 2.4426,
+      "leverage": 0.07642,
+      "cooks_d": 1.327,
       "name": "Golden West"
     },
     {
@@ -171,8 +182,8 @@
       "bathroom_count": null,
       "actual_price_billion": 346.5,
       "pred_price_billion": 468.42,
-      "leverage": 0.12421,
-      "cooks_d": 2.4426,
+      "leverage": 0.07642,
+      "cooks_d": 1.327,
       "name": "Golden West"
     },
     {
@@ -182,8 +193,8 @@
       "bathroom_count": null,
       "actual_price_billion": 346.5,
       "pred_price_billion": 466.93,
-      "leverage": 0.12468,
-      "cooks_d": 2.395,
+      "leverage": 0.07672,
+      "cooks_d": 1.3006,
       "name": "Nhân Chính"
     },
     {
@@ -193,8 +204,8 @@
       "bathroom_count": null,
       "actual_price_billion": 223.0,
       "pred_price_billion": 334.56,
-      "leverage": 0.06414,
-      "cooks_d": 0.9248,
+      "leverage": 0.03967,
+      "cooks_d": 0.5335,
       "name": "Gemek Tower"
     },
     {
@@ -204,31 +215,9 @@
       "bathroom_count": 4,
       "actual_price_billion": 300.0,
       "pred_price_billion": 61.55,
-      "leverage": 0.00307,
-      "cooks_d": 0.1784,
+      "leverage": 0.00288,
+      "cooks_d": 0.1641,
       "name": "-"
-    },
-    {
-      "district_name": "Cầu Giấy",
-      "area": 2400.0,
-      "bedroom_count": 6,
-      "bathroom_count": 4,
-      "actual_price_billion": 120.0,
-      "pred_price_billion": 208.03,
-      "leverage": 0.02015,
-      "cooks_d": 0.165,
-      "name": "Bamboo Airways Tower"
-    },
-    {
-      "district_name": "Hoàng Mai",
-      "area": 700.0,
-      "bedroom_count": 20,
-      "bathroom_count": 30,
-      "actual_price_billion": 23.5,
-      "pred_price_billion": 95.39,
-      "leverage": 0.02944,
-      "cooks_d": 0.1639,
-      "name": "HH1 Linh Đàm"
     },
     {
       "district_name": "Hoàn Kiếm",
@@ -237,8 +226,8 @@
       "bathroom_count": 5,
       "actual_price_billion": 265.0,
       "pred_price_billion": 51.92,
-      "leverage": 0.00336,
-      "cooks_d": 0.1557,
+      "leverage": 0.00338,
+      "cooks_d": 0.154,
       "name": "-"
     },
     {
@@ -248,66 +237,77 @@
       "bathroom_count": 4,
       "actual_price_billion": 270.0,
       "pred_price_billion": 63.04,
-      "leverage": 0.00306,
-      "cooks_d": 0.1338,
+      "leverage": 0.00288,
+      "cooks_d": 0.1235,
       "name": "T-Place"
     },
     {
       "district_name": "Cầu Giấy",
-      "area": 1362.0,
-      "bedroom_count": 3,
-      "bathroom_count": 2,
-      "actual_price_billion": 10.9,
-      "pred_price_billion": 117.72,
-      "leverage": 0.00682,
-      "cooks_d": 0.0801,
-      "name": "Vimeco I - Phạm Hùng"
+      "area": 2400.0,
+      "bedroom_count": 6,
+      "bathroom_count": 4,
+      "actual_price_billion": 120.0,
+      "pred_price_billion": 208.03,
+      "leverage": 0.01251,
+      "cooks_d": 0.099,
+      "name": "Bamboo Airways Tower"
+    },
+    {
+      "district_name": "Tây Hồ",
+      "area": 120.0,
+      "bedroom_count": 30,
+      "bathroom_count": null,
+      "actual_price_billion": 56.0,
+      "pred_price_billion": 9.95,
+      "leverage": 0.02629,
+      "cooks_d": 0.0586,
+      "name": "Quảng An"
     }
   ],
   "test_slice_by_price": [
     {
       "bucket": "<4 tỷ",
-      "count": 3369,
-      "MAE": 1.472,
-      "RMSE": 2.221,
-      "MAPE_%": 49.41,
-      "bias_mean_err": -0.432
+      "count": 3490,
+      "MAE": 1.453,
+      "RMSE": 2.331,
+      "MAPE_%": 47.18,
+      "bias_mean_err": -0.396
     },
     {
       "bucket": "4–7 tỷ",
-      "count": 9231,
-      "MAE": 1.54,
-      "RMSE": 2.333,
-      "MAPE_%": 28.5,
-      "bias_mean_err": -0.789
+      "count": 9001,
+      "MAE": 1.513,
+      "RMSE": 2.252,
+      "MAPE_%": 28.05,
+      "bias_mean_err": -0.74
     },
     {
       "bucket": "7–12 tỷ",
-      "count": 6731,
-      "MAE": 1.774,
-      "RMSE": 2.7,
-      "MAPE_%": 19.85,
-      "bias_mean_err": -0.503
+      "count": 6828,
+      "MAE": 1.788,
+      "RMSE": 2.499,
+      "MAPE_%": 19.98,
+      "bias_mean_err": -0.519
     },
     {
       "bucket": "12–25 tỷ",
-      "count": 2491,
-      "MAE": 3.556,
-      "RMSE": 4.472,
-      "MAPE_%": 21.6,
-      "bias_mean_err": 1.756
+      "count": 2488,
+      "MAE": 3.581,
+      "RMSE": 4.668,
+      "MAPE_%": 21.86,
+      "bias_mean_err": 1.658
     },
     {
       "bucket": ">25 tỷ",
-      "count": 477,
-      "MAE": 18.96,
-      "RMSE": 29.473,
-      "MAPE_%": 35.84,
-      "bias_mean_err": 17.587
+      "count": 492,
+      "MAE": 18.453,
+      "RMSE": 27.65,
+      "MAPE_%": 35.47,
+      "bias_mean_err": 17.063
     }
   ],
   "figures": [
-    "D:\\uni-2026\\ML-Lab-1\\eda\\output\\figures\\post_model\\m1_ols_diagnostics.png",
-    "D:\\uni-2026\\ML-Lab-1\\eda\\output\\figures\\post_model\\m1_ols_resid_vs_features.png"
+    "eda/output/figures/post_model/m1_ols_diagnostics.png",
+    "eda/output/figures/post_model/m1_ols_resid_vs_features.png"
   ]
 }

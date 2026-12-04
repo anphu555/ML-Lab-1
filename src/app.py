@@ -48,8 +48,10 @@ with left:
     area = st.slider("Area (m²)", 20, 300, 75)
     beds = st.slider("Bedrooms", 1, 5, 2)
     baths = st.slider("Bathrooms", 1, 5, 2)
-    dirs = DIRECTIONS + ["Khác", "Không rõ"]
-    house_dir = st.selectbox("House direction", dirs, index=len(dirs) - 1)
+    present_dirs = set(df["house_direction"].dropna().unique())
+    dirs = [d for d in DIRECTIONS + ["Khác", "Không rõ"] if d in present_dirs] or DIRECTIONS + ["Không rõ"]
+    default_idx = dirs.index("Không rõ") if "Không rõ" in dirs else len(dirs) - 1
+    house_dir = st.selectbox("House direction", dirs, index=default_idx)
     has_project = st.checkbox("Part of a named project", value=True)
     X = pd.DataFrame([{
         "area": area, "bedroom_count": beds, "bathroom_count": baths,

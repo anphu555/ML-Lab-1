@@ -16,7 +16,6 @@ Preprocessing the **Hanoi apartment** subset of the
 - Scope: only rows with `province_name = 'Hà Nội'` and
   `property_type_name = 'Căn hộ chung cư'` are kept.
 - `data/loader.py` reads only the processed parquet; it never downloads.
-  `data/fetch_data.py` is legacy and not part of this pipeline.
 
 ## Requirements
 
@@ -296,7 +295,7 @@ count. Full-run excerpt (the before/after missing-value block is omitted):
 
 ```text
 direction normalization self-test: OK
-reusing raw input ...\data\raw\vietnam_real_estates_clean_raw.parquet ...
+reusing raw input ...\dataset\raw\vietnam_real_estates_clean_raw.parquet ...
 scoped rows: 303,589
   removed price NULL or unparseable: 34,488
   removed price <= 0: 11,462
@@ -307,8 +306,8 @@ zero-width characters removed: {'project_name': 66, ...}
 numeric violations (before bounds): {'area': 1, ...}
 key duplicate groups: 44,948 (different prices: 31,347)
 all consistency checks passed on 111,494 rows
-wrote ...\data\processed\vietnam_real_estates_clean.parquet (2.5 MB)
-wrote ...\data\processed\vietnam_real_estates_clean.csv (16.2 MB)
+wrote ...\dataset\processed\vietnam_real_estates_clean.parquet (2.5 MB)
+wrote ...\dataset\processed\vietnam_real_estates_clean.csv (16.2 MB)
 final rows: 111,494
 ```
 

@@ -1,6 +1,6 @@
 # Kế Hoạch Kiểm Tra Sau Khi Có Model Linear Regression (Post-Model Diagnostics)
 
-> Tài liệu này bổ sung cho phần `# Sau khi có model` trong [NOTE.md](file:///d:/uni-2026/ML-Lab-1/docs/NOTE.md) và đi kèm script thực thi tự động [post_model_check.py](file:///d:/uni-2026/ML-Lab-1/src/post_model_check.py).
+> Tài liệu này bổ sung cho phần `# Sau khi có model` trong [NOTE.md](NOTE.md) và đi kèm script thực thi tự động [src/post_model_check.py](../src/post_model_check.py).
 
 **Mục tiêu:** Kiểm định các giả định Gauss–Markov #2–#5 trên phần dư sau khi fit mô hình, đo lường mức độ ảnh hưởng của các điểm ngoại lai (Leverage / Cook's Distance), thực hiện suy diễn thống kê và đánh giá khả năng tổng quát hóa trên tập Test theo đúng thang đo **tỷ VND**.
 
@@ -17,10 +17,10 @@
 | 2 | **Không tương quan $X$ với $\epsilon$** (GM #4) | **Residuals vs từng biến $x_j$** (`area`, `bedroom_count`, `bathroom_count`, `district_name`) | Trung bình phần dư xấp xỉ 0 trên mọi vùng của từng $x_j$ | Kiểm tra biến bị bỏ sót (vd. `published_at`, `project_name`), thêm phi tuyến cho $x_j$ đó |
 | 3 | **Phương sai đồng nhất** (GM #2 — Homoscedasticity) | **Scale–Location** ($\sqrt{\|r_{\text{std}}\|}$ vs Fitted), **Breusch–Pagan**, tỷ lệ $\text{std}(e)$ giữa các phân vị Fitted | Dải điểm đều theo chiều ngang; đường LOWESS phẳng; $p_{\text{BP}} \ge 0.05$ (hoặc độ phình phương sai nhỏ trên mẫu lớn) | Chuyển sang `log(price_billion)` (M2), WLS, hoặc dùng sai số chuẩn vững **HC3** cho kiểm định $t$/$F$ |
 | 4 | **Sai số độc lập** (GM #3 — No Autocorrelation) | **Durbin–Watson** sau khi sắp xếp theo `published_at`; trung bình phần dư theo từng tháng & từng quận | $\text{DW} \approx 2.0$ (khoảng $[1.5, 2.5]$); phần dư không trôi dần theo tháng | Bổ sung biến thời gian (`days_since_start` / tháng) hoặc hiệu ứng nhóm theo dự án/phường |
-| 5 | **Phần dư chuẩn** (GM #5 — tùy chọn cho $t$/$F$) | **Q–Q plot**, Histogram phần dư chuẩn hóa, **Skewness**, **Excess Kurtosis**, **Jarque–Bera** | Điểm bám sát đường chéo Q–Q; $\|\text{skew}\| < 0.5$, kurtosis gần 0 | Với $N \approx 200\text{k}$, CLT giúp $\hat{\beta}$ tiệm cận chuẩn; nhưng đuôi quá nặng cho thấy còn outlier kéo lệch OLS → dùng `log(y)` hoặc lọc/robust regression |
+| 5 | **Phần dư chuẩn** (GM #5 — tùy chọn cho $t$/$F$) | **Q–Q plot**, Histogram phần dư chuẩn hóa, **Skewness**, **Excess Kurtosis**, **Jarque–Bera** | Điểm bám sát đường chéo Q–Q; $\|\text{skew}\| < 0.5$, kurtosis gần 0 | Với $N \approx 89\text{k}$, CLT giúp $\hat{\beta}$ tiệm cận chuẩn; nhưng đuôi quá nặng cho thấy còn outlier kéo lệch OLS → dùng `log(y)` hoặc lọc/robust regression |
 | 6 | **Outlier & Điểm ảnh hưởng** (Influential Points) | **Studentized Residuals** ($\|r_i\| > 3$), **Leverage** ($h_{ii} > 2(p+1)/n$), **Cook's Distance** ($D_i > 4/n$ và $D_i > 1$) | Không có điểm có $D_i > 1$; số điểm vừa leverage cao vừa residual lớn rất ít | Kiểm tra trực tiếp top 10 điểm có $D_i$ cao nhất (lỗi nhập liệu? bán sỉ?), chạy kiểm định độ nhạy (so sánh $\hat{\beta}, R^2$ khi bỏ top influential points) |
 
-> **Cảnh báo quan trọng với mẫu lớn ($N \approx 195\text{k}$):**
+> **Cảnh báo quan trọng với mẫu lớn ($N \approx 89\text{k}$):**
 > Các kiểm định p-value (Breusch–Pagan, Jarque–Bera, Shapiro–Wilk) có công suất cực lớn nên sẽ bác bỏ $H_0$ ($p < 0.001$) ngay cả với sai lệch không đáng kể về mặt thực tiễn. Luôn đánh giá kết hợp **biểu đồ trực quan** (LOWESS, Q–Q plot) và **độ lớn hiệu ứng** (tỷ lệ phình `std`, skewness, kurtosis, Cook's D).
 
 ---
@@ -51,7 +51,7 @@ Sử dụng dữ liệu đọc trực tiếp từ `dataset/processed/vietnam_rea
    - **MAPE (%)** — sai số phần trăm trung bình.
    - *So sánh Train vs Test:*
      - `Train R² >> Test R²`: dấu hiệu Overfitting (đặc biệt cần chú ý ở M3 đa thức/tương tác).
-     - `Train R² << Test R²` bất thường (như ở M1 baseline: `0.609` vs `0.732`): dấu hiệu có outlier cực nặng rơi vào tập Train làm phình $SS_{\text{res}}$ / bẻ gãy đường hồi quy!
+     - `Train R² << Test R²` bất thường (như ở M1 baseline: `0.595` vs `0.772`): dấu hiệu có outlier cực nặng rơi vào tập Train làm phình $SS_{\text{res}}$ / bẻ gãy đường hồi quy!
 2. **Phân tích sai số theo phân khúc (Error Slice Analysis trên Test):**
    - Theo khoảng giá thực tế (`<4 tỷ`, `4–7 tỷ`, `7–12 tỷ`, `12–25 tỷ`, `>25 tỷ`).
    - Theo từng quận (`district_name`) — phát hiện quận bị dự báo thiên lệch hệ thống.

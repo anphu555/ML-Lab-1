@@ -182,7 +182,7 @@ def extract_design_and_scale(model, X_train: pd.DataFrame, y_train: pd.Series, f
 def compute_leverage_and_cooks(X_mat: np.ndarray, resid: np.ndarray) -> dict:
     """Tính chính xác đòn bẩy h_ii và Cook's Distance D_i bằng phân rã SVD thu gọn.
 
-    Vì n ≈ 195.000 nên KHÔNG được tạo ma trận chiếu H = X(X^T X)^(-1)X^T kích thước n x n
+    Vì n ≈ 89.000 nên KHÔNG được tạo ma trận chiếu H = X(X^T X)^(-1)X^T kích thước n x n
     (sẽ tốn hàng trăm GB RAM). Thay vào đó dùng phân rã SVD: X_c = U S V^T, khi đó
     đường chéo của ma trận chiếu chính là h_ii = sum_k (U_{ik}^2), chạy chưa tới 1 giây!
     """
@@ -509,8 +509,14 @@ def diagnose_model(
     plt.tight_layout()
     feat_fig = save_figure(fig, f"{mod_name}_resid_vs_features.png")
 
+    def _rel(p: Path) -> str:
+        try:
+            return p.resolve().relative_to(ROOT).as_posix()
+        except ValueError:
+            return str(p)
+
     result = {
-        "data_path": str(data_path),
+        "data_path": _rel(data_path),
         "module": mod_name,
         "model_name": mod.NAME,
         "description": getattr(mod, "DESCRIPTION", ""),
@@ -524,7 +530,7 @@ def diagnose_model(
         "influence_and_inference": influence_summary,
         "top_10_influential_train": top_influential,
         "test_slice_by_price": slice_price,
-        "figures": [str(diag_fig), str(feat_fig)],
+        "figures": [_rel(diag_fig), _rel(feat_fig)],
     }
 
     (OUT_DIR / f"post_model_{mod_name}_metrics.json").write_text(

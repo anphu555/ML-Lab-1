@@ -2,9 +2,9 @@
 
 **Mục tiêu: xác định dữ liệu có đủ chất lượng và có những đặc điểm phù hợp để xây dựng mô hình linear không, quyết định cách tiền xử lý dữ liệu trước khi train.**
 
-- Target: price
+- Target: price_billion
 - Numeric: area, bedroom_count, bathroom_count
-- Categorical: district_name, house_direction, balcony_direction, has_project
+- Categorical: district_name, house_direction, has_project
 - Date: published_at
 
 1. Kiểm tra trùng lặp data (Preprocess): 
@@ -35,11 +35,10 @@
     bathroom_count | Scatter plot hoặc boxplot theo số phòng, Pearson, Spearman
     district_name | Boxplot giá theo từng quận
     house_direction | Boxplot giá theo từng hướng
-    balcony_direction | Boxplot giá theo từng hướng
     has_project | Boxplot giá giữa nhóm có và không có dự án
     published_at | Kiểm tra xu hướng giá theo thời gian
 
-    Lưu ý: Không nên tính Pearson hoặc Spearman trực tiếp trên district_name, house_direction, balcony_direction bằng cách mã hóa chúng thành các số tùy ý. (categorical thì không có ý nghĩa khi vẽ mấy plot này)
+    Lưu ý: Không nên tính Pearson hoặc Spearman trực tiếp trên district_name, house_direction bằng cách mã hóa chúng thành các số tùy ý. (categorical thì không có ý nghĩa khi vẽ mấy plot này)
 
 3. Vẽ histogram price: xem độ lệch, phát hiện outlier, quyết định có log(price) không. (Bản thân độ lệch không vi phạm giả định OLS (y không cần chuẩn), nhưng lệch mạnh thường đi kèm outlier + heteroscedasticity + quan hệ cong — những thứ này mới ảnh hưởng model.)
     - Xem giá nhà có bị lệch phải hoặc lệch trái không.

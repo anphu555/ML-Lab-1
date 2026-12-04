@@ -105,7 +105,6 @@ data/
   loader.py                      loads dataset/processed/*.parquet, derives has_project, shared split
   download_raw.py                network step: fetch the scoped raw parquet (--force to replace)
   preprocess_full.py             offline step: clean the cached raw parquet
-  fetch_data.py                  legacy: downloads a raw CSV to dataset/raw/ (not used by the pipeline)
   preprocess/                    pipeline: config, duck, direction, text, cleaning, checks, pipeline
 eda/
   01_eda.ipynb                   EDA notebook (categorical & target analysis)
