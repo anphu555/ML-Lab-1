@@ -2,23 +2,27 @@
 
 ## Overview
 
-`scripts/preprocess_full.py` preprocesses the **Hanoi apartment** subset of the
-`tinixai/vietnam-real-estates` dataset and writes both Parquet and CSV.
+Preprocessing the **Hanoi apartment** subset of the
+`tinixai/vietnam-real-estates` dataset is split into two scripts:
+
+- `scripts/download_raw.py` (network): fetch the scoped rows to
+  `data/raw/<name>_raw.parquet` (gitignored, ~129 MB for the full run). It never
+  overwrites an existing cache unless `--force` is passed.
+- `scripts/preprocess_full.py` (offline): clean the cached raw parquet and write
+  both Parquet and CSV. It fails with a hint if the raw file is missing.
 
 - Source: 10 remote Parquet shards from Hugging Face, read with DuckDB `httpfs`.
 - Input size: **3,500,744 rows**, 19 columns, 5 property types, 63 provinces.
 - Scope: only rows with `province_name = 'Hà Nội'` and
   `property_type_name = 'Căn hộ chung cư'` are kept.
-- The scoped input is cached once at `data/.duckdb_tmp/raw_cache.parquet` so the
-  cleaning passes do not re-download the remote dataset.
-- Existing Hanoi apartment pipeline (`scripts/fetch_data.py`, `src/data.py`,
-  models, app) is **not modified**.
+- `src/data.py` reads only the processed parquet; it never downloads.
+  `scripts/fetch_data.py` is legacy and not part of this pipeline.
 
 ## Requirements
 
 - Python 3.11+
 - Dependencies from `requirements.txt` (`duckdb`, `pandas`)
-- Internet access to Hugging Face
+- Internet access to Hugging Face (download step only)
 
 ```bash
 pip install -r requirements.txt
@@ -42,13 +46,14 @@ Or persist it for new terminals (open a new terminal afterwards):
 setx HF_TOKEN "hf_..."
 ```
 
-The script reads `HF_TOKEN` and sends it as a `Bearer` header to
+`download_raw.py` reads `HF_TOKEN` and sends it as a `Bearer` header to
 `huggingface.co` through a temporary, in-memory DuckDB HTTP secret. The token
 is not printed or saved to disk. Never commit the token.
 
 ## Scope
 
-The filter is applied after text normalization and before the raw cache:
+The scope filter normalizes `province_name` and `property_type_name` (NFC,
+whitespace collapse) before comparing, and runs before the raw cache is written:
 
 ```sql
 WHERE province_name = 'Hà Nội'
@@ -59,22 +64,38 @@ Only the matching Hanoi apartment rows are cached, cleaned, and written.
 
 ## How to run
 
-### Full run (all shards, Hanoi scope)
+Two steps: download once (network), then clean (offline, repeatable).
+
+### 1. Download the raw rows
+
+```bash
+python scripts/download_raw.py           # fails if the cache already exists
+python scripts/download_raw.py --force   # replace an existing cache
+```
+
+Output: `data/raw/vietnam_real_estates_clean_raw.parquet`.
+
+### 2. Clean the raw rows
 
 ```bash
 python scripts/preprocess_full.py
 ```
 
-Outputs:
+The script reads the raw parquet (no network) and writes:
 
 - `data/processed/vietnam_real_estates_clean.parquet`
 - `data/processed/vietnam_real_estates_clean.csv`
 
+If the raw file is missing it stops with a message telling you to run
+`download_raw.py`.
+
 ### Smoke test on a small subset
 
+Download and clean with the same `--name` so they point at the same raw cache:
+
 ```bash
-python scripts/preprocess_full.py --shard 0 --limit 20000 \
-  --out-dir data/processed/_smoke --name sample_clean
+python scripts/download_raw.py --shard 0 --limit 20000 --name sample_clean
+python scripts/preprocess_full.py --name sample_clean --out-dir data/processed/_smoke
 ```
 
 Outputs:
@@ -85,35 +106,49 @@ Outputs:
 ### Medium test (~500k input rows, scoped to Hanoi apartments)
 
 ```bash
-python scripts/preprocess_full.py --limit 500000 \
-  --out-dir data/processed/_medium --name sample_500k
+python scripts/download_raw.py --limit 500000 --name sample_500k
+python scripts/preprocess_full.py --name sample_500k --out-dir data/processed/_medium
 ```
 
 ### CLI options
+
+`scripts/download_raw.py`:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--shard` | all 10 shards | Read only shard index `0`–`9` |
 | `--limit` | no limit | Read only the first N input rows |
-| `--out-dir` | `data/processed` | Output directory |
-| `--name` | `vietnam_real_estates_clean` | Output filename stem |
+| `--name` | `vietnam_real_estates_clean` | Raw filename stem |
+| `--raw-dir` | `data/raw` | Where `<name>_raw.parquet` is cached |
+| `--force` | off | Replace an existing raw cache |
 | `--memory-limit` | `3GB` | DuckDB memory limit |
 | `--threads` | `4` | DuckDB worker threads |
-| `--temp-dir` | `data/.duckdb_tmp` | DuckDB spill/cache directory |
-| `--dedup` | `exact` | `exact` full-row dedup or `hash` dedup |
+| `--temp-dir` | `data/.duckdb_tmp` | DuckDB spill directory |
 
 `--limit` limits the rows read before the scope filter. Use `--shard 0` for
 small tests.
 
+`scripts/preprocess_full.py`:
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--out-dir` | `data/processed` | Output directory |
+| `--name` | `vietnam_real_estates_clean` | Filename stem; must match the downloaded raw cache |
+| `--raw-dir` | `data/raw` | Where `<name>_raw.parquet` is read from |
+| `--memory-limit` | `3GB` | DuckDB memory limit |
+| `--threads` | `4` | DuckDB worker threads |
+| `--temp-dir` | `data/.duckdb_tmp` | DuckDB spill directory |
+
 ## Processing order
 
-1. Read remote shards, apply the Hanoi apartment scope, and cache the result.
-2. Normalize text fields.
+1. `download_raw.py`: read remote shards, apply the Hanoi apartment scope, and
+   write `data/raw/<name>_raw.parquet` (requires `--force` to replace it).
+2. `preprocess_full.py`: read that raw parquet and normalize text fields.
 3. Clean price.
 4. Drop numeric outliers.
 5. Normalize directions.
 6. Parse `published_at` and add date parts.
-7. Remove duplicate rows (`exact` by default, or `hash`).
+7. Remove duplicates by the 17-attribute key (keep newest `published_at`).
 8. Write Parquet, then generate CSV from the Parquet file.
 
 ## Preprocessing decisions
@@ -126,8 +161,11 @@ Fields: `name`, `description`, `property_type_name`, `province_name`,
 - Trim leading/trailing whitespace.
 - Collapse internal whitespace (including non-breaking spaces) to one space.
 - Apply Unicode NFC normalization for consistent Vietnamese diacritics.
+- Remove zero-width/BOM characters; keep emoji, placeholders (e.g. `[NUMBER]`),
+  and URLs unchanged.
 - Whitespace-only values become `NULL`.
 - Preserve original wording and case; do not translate, abbreviate, or re-case.
+- A check fails the run if a control character remains.
 - `province_name` and `property_type_name` are validated against known sets but
   **not remapped**.
 
@@ -135,8 +173,9 @@ Fields: `name`, `description`, `property_type_name`, `province_name`,
 
 - Cast with `try_cast(price AS DOUBLE)`.
 - Kept in **đồng (VND), as-is** — no conversion to tỷ.
-- Drop rows with null, empty, or `0` price.
-- Do **not** cap or remove high prices.
+- Drop rows with NULL, empty, unparseable, or `<= 0` price.
+- No fixed price cap in VND; implausible values are handled only by the
+  price/m² rule below.
 
 ### Numeric outliers
 
@@ -148,11 +187,14 @@ are kept (no imputation).
 | `area` | 1 – 100,000 m² |
 | `floor_count` | 1 – 100 |
 | `road_width` | 0.5 – 200 m |
+| `bedroom_count` | `>= 0` (no upper bound) |
+| `bathroom_count` | `>= 0` (no upper bound) |
+| `frontage_width` | `>= 0` (no upper bound) |
+| `house_depth` | `>= 0` (no upper bound) |
 
-`bedroom_count`, `bathroom_count`, `frontage_width`, and `house_depth` are not
-range-checked because their values could not be verified. They are kept as-is.
-
-These are broad "physically possible" limits, not statistical outlier fences.
+The four lower-only fields have no upper bound because plausible values could not
+be verified. These are broad "physically possible" limits, not statistical
+outlier fences.
 
 ### Direction normalization
 
@@ -188,9 +230,10 @@ The script runs a built-in self-test of these cases before processing.
 ### Dates
 
 - `published_at` is parsed with `try_cast(published_at AS TIMESTAMP)`.
-- Unparseable values become null.
+- Rows with NULL or unparseable `published_at` are dropped (latest run: 0 rows).
 - Added columns: `published_year`, `published_month`, `published_day`,
-  `published_weekday` (English day name, e.g. `Wednesday`).
+  `published_weekday` (English day name, e.g. `Wednesday`). They are populated
+  for every output row.
 
 ### Duplicates
 
@@ -227,54 +270,72 @@ The script runs a built-in self-test of these cases before processing.
 
 ## Output schema
 
-All 19 original columns are retained, plus four derived date columns:
+All 19 source columns are retained, plus four derived date columns and the
+target (24 columns total):
 
 `name`, `description`, `property_type_name`, `province_name`, `district_name`,
 `ward_name`, `street_name`, `project_name`, `area`, `floor_count`,
 `frontage_width`, `house_depth`, `road_width`, `bedroom_count`,
 `bathroom_count`, `price`, `house_direction`, `balcony_direction`,
 `published_at`, `published_year`, `published_month`, `published_day`,
-`published_weekday`.
+`published_weekday`, `price_billion`.
 
-- `price` is `DOUBLE` in VND.
-- `published_at` is a timestamp.
+- `price` is `DOUBLE` in VND; `price_billion = price / 1e9` is the model target.
+- `published_at` is a timestamp; the date-part columns are `INTEGER`/`VARCHAR`.
+- `bedroom_count`, `bathroom_count`, and `floor_count` are `INTEGER`.
 - Direction columns contain only the 8 canonical directions plus `Khác` /
   `Không rõ`.
+- See the column table in `README.md` for one-line meanings.
 
 ## Cleaning log
 
-The script prints row counts after each stage. Example smoke run:
+`download_raw.py` prints the download target and row count:
+
+```text
+downloading scoped input to ...\data\raw\vietnam_real_estates_clean_raw.parquet ...
+raw rows: 303,589 -> ...\data\raw\vietnam_real_estates_clean_raw.parquet
+```
+
+`preprocess_full.py` prints the scoped rows, removals per stage, and the final
+count. Full-run excerpt (the before/after missing-value block is omitted):
 
 ```text
 direction normalization self-test: OK
-duckdb: memory_limit=3GB threads=4 temp_dir=...\data\.duckdb_tmp
-caching scoped input to ...\data\.duckdb_tmp\raw_cache.parquet ...
-scoped rows: 1,563 (Hanoi apartments, 0.7 MB cache)
-after price cleanup: 1,496 (removed 67)
-numeric outliers per field:
-  area                     0
-  floor_count              0
-  road_width               0
-after numeric bounds: 1,496 (removed 0)
-after direction normalization: no rows dropped
-after exact dedup: 1,496 (removed 0)
-wrote ...\data\processed\_smoke\sample_clean.parquet (0.7 MB)
-wrote ...\data\processed\_smoke\sample_clean.csv (1.5 MB)
-final rows: 1,496
+reusing raw input ...\data\raw\vietnam_real_estates_clean_raw.parquet ...
+scoped rows: 303,589
+  removed price NULL or unparseable: 34,488
+  removed price <= 0: 11,462
+  removed numeric bounds: 1
+  removed published_at NULL or unparseable: 0
+  removed duplicate key (keep newest): 13,820
+  removed price/m2 outside [5, 1000]: 360
+zero-width characters removed: {'description': 7, 'project_name': 66, ...}
+numeric violations (before bounds): {'area': 1, ...}
+key duplicate groups: 11,142 (different prices: 950)
+all consistency checks passed on 243,458 rows
+wrote ...\data\processed\vietnam_real_estates_clean.parquet (99.1 MB)
+wrote ...\data\processed\vietnam_real_estates_clean.csv (244.0 MB)
+final rows: 243,458
 ```
 
 ## Validation performed
 
-### Smoke test (20,000 input rows -> 1,563 scoped -> 1,496 final)
+### Full run (303,589 scoped -> 243,458 final)
 
-- Parquet and CSV both contain 1,496 rows.
-- All rows match the Hanoi apartment scope.
-- No null or zero `price`.
-- No exact duplicate rows.
-- All direction values are canonical (`Không rõ` included; no variants).
-- Contrasting directions normalize to `Không rõ`, not a dropped row.
-- No numeric values outside the configured ranges.
-- Date parts are populated wherever `published_at` is present.
+Checks run before writing and again on the written file; any failure raises and
+the run exits non-zero:
+
+- Reconciliation: `raw - removed = final` (303,589 - 60,131 = 243,458).
+- Column set and order match `FINAL_COLUMNS` (24 columns).
+- `bedroom_count`, `bathroom_count`, `floor_count` are `INTEGER`.
+- `price > 0` and `price_billion = price / 1e9`.
+- No numeric value outside `NUMERIC_BOUNDS` (NULL allowed).
+- Both direction columns are in the canonical set (no NULLs).
+- `published_at` is non-null on every row.
+- No duplicate 17-attribute keys remain.
+- No control characters in the text fields.
+- Price/m² is inside `[5, 1000]` for every row.
+- Parquet and CSV row counts match the written Parquet (243,458).
 
 ## Memory / OOM notes
 
@@ -282,13 +343,13 @@ The first version of the script ran out of memory on the full dataset because
 DuckDB used a 12.5 GiB limit on a machine with ~4.7 GiB free RAM and materialized
 several full copies of the text-heavy data.
 
-The current script avoids this by:
+The current two-step pipeline avoids this by:
 
 - Using `--memory-limit 3GB` by default (overridable).
 - Spilling to `data/.duckdb_tmp` with `preserve_insertion_order = false`.
 - Using 4 threads by default (overridable with `--threads`).
-- Caching the scoped input once, then running one streaming transform query
-  instead of creating 7 full temp tables.
+- Writing the scoped input to a raw parquet once, then running one streaming
+  transform query instead of creating 7 full temp tables.
 - Writing CSV from the local Parquet file instead of re-reading remote data.
 
 If the full run still runs out of memory, try:
@@ -297,15 +358,15 @@ If the full run still runs out of memory, try:
 python scripts/preprocess_full.py --memory-limit 2GB --threads 2
 ```
 
-(The `--dedup` option was removed; duplicates are always handled by the 17-attribute key.)
-
 ## Notes
 
 - The full CSV will be large (roughly twice the Parquet size); ensure enough
   disk space.
-- The raw cache and spill files under `data/.duckdb_tmp/` are safe to delete.
+- The raw cache under `data/raw/` and the spill files under `data/.duckdb_tmp/`
+  are safe to delete; run `download_raw.py` again to rebuild the raw cache.
 - Hugging Face may rate-limit repeated remote reads. Use `--shard` and `--limit`
-  for testing. On HTTP 429, wait for the `retryAfter` period shown in the error,
+  on `download_raw.py` for testing. On HTTP 429, wait for the `retryAfter`
+  period shown in the error,
   then rerun with `HF_TOKEN` set.
 - Smoke/medium outputs under `data/processed/_smoke/` and
   `data/processed/_medium/` are safe to delete.

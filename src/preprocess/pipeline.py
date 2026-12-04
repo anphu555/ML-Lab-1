@@ -1,7 +1,13 @@
-"""End-to-end preprocessing: remote shards -> scoped cache -> cleaning -> checks -> files.
+"""End-to-end preprocessing: remote shards -> raw parquet -> cleaning -> checks -> files.
 
-The caller (scripts/preprocess_full.py) owns the DuckDB connection, the httpfs
-install and the Hugging Face token. This module owns the SQL and the outputs.
+``download_raw()`` fetches the scoped Hanoi-apartment rows to
+``data/raw/<name>_raw.parquet`` (gitignored); ``scripts/download_raw.py`` exposes
+it and requires ``--force`` to replace an existing cache. ``run()`` cleans from
+that file, reusing it by default; it only downloads when the file is missing or
+``refresh_raw=True``.
+
+The caller owns the DuckDB connection (see ``.duck``). This module owns the SQL
+and the outputs.
 """
 from __future__ import annotations
 
@@ -14,6 +20,7 @@ from .cleaning import FINAL_TABLE, run_cleaning
 from .config import (
     DEFAULT_NAME,
     DEFAULT_OUT_DIR,
+    DEFAULT_RAW_DIR,
     DEFAULT_TEMP_DIR,
     N_SHARDS,
     OUTPUT_COLUMNS,
@@ -58,6 +65,44 @@ def missing_counts(con, relation: str, columns: list[str], raw: bool) -> dict[st
     return {c: int(row[c]) for c in columns}
 
 
+def raw_path_for(raw_dir: Path, name: str) -> Path:
+    """Where the scoped raw rows for this run are cached (gitignored)."""
+    return Path(raw_dir).resolve() / f"{name}_raw.parquet"
+
+
+def count_rows(con: duckdb.DuckDBPyConnection, raw_path: Path) -> int:
+    relation = f"read_parquet('{Path(raw_path).as_posix()}')"
+    return int(con.execute(f"SELECT count(*) FROM {relation}").fetchone()[0])
+
+
+def download_raw(
+    con: duckdb.DuckDBPyConnection,
+    *,
+    shard: int | None = None,
+    limit: int | None = None,
+    name: str = DEFAULT_NAME,
+    raw_dir: Path = DEFAULT_RAW_DIR,
+    force: bool = False,
+    log=print,
+) -> dict:
+    """Fetch the scoped rows to ``<raw_dir>/<name>_raw.parquet``.
+
+    Refuses to overwrite an existing cache unless ``force`` is set.
+    """
+    raw_dir = Path(raw_dir).resolve()
+    raw_path = raw_path_for(raw_dir, name)
+    if raw_path.exists() and not force:
+        rows = count_rows(con, raw_path)
+        log(f"raw cache already exists: {raw_path} ({rows:,} rows); use --force to replace")
+        return {"raw_path": str(raw_path), "raw_rows": rows, "downloaded": False}
+
+    scoped = scoped_source(build_source(shard, limit))
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    log(f"downloading scoped input to {raw_path} ...")
+    con.execute(f"COPY (SELECT * FROM {scoped}) TO '{raw_path.as_posix()}' (FORMAT PARQUET)")
+    return {"raw_path": str(raw_path), "raw_rows": count_rows(con, raw_path), "downloaded": True}
+
+
 def run(
     con: duckdb.DuckDBPyConnection,
     *,
@@ -65,21 +110,36 @@ def run(
     limit: int | None = None,
     out_dir: Path = DEFAULT_OUT_DIR,
     name: str = DEFAULT_NAME,
+    raw_dir: Path = DEFAULT_RAW_DIR,
+    reuse_raw: bool = True,
+    refresh_raw: bool = False,
     temp_dir: Path = DEFAULT_TEMP_DIR,
     log=print,
 ) -> dict:
     out_dir = Path(out_dir).resolve()
+    raw_dir = Path(raw_dir).resolve()
     temp_dir = Path(temp_dir).resolve()
     temp_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. scoped cache ---------------------------------------------------------
-    scoped = scoped_source(build_source(shard, limit))
-    cache_path = temp_dir / "raw_cache.parquet"
-    if cache_path.exists():
-        cache_path.unlink()
-    log(f"caching scoped input to {cache_path} ...")
-    con.execute(f"COPY (SELECT * FROM {scoped}) TO '{cache_path.as_posix()}' (FORMAT PARQUET)")
-    base = f"read_parquet('{cache_path.as_posix()}')"
+    # 1. scoped raw input (download once, or reuse a previous download) --------
+    raw_path = raw_path_for(raw_dir, name)
+    use_cache = reuse_raw and not refresh_raw and raw_path.exists()
+    if use_cache:
+        if shard is not None or limit is not None:
+            log("note: --shard/--limit are ignored when reusing the raw cache")
+        log(f"reusing raw input {raw_path} ...")
+        raw_origin = "cache"
+    else:
+        if refresh_raw and raw_path.exists():
+            log(f"refreshing raw cache {raw_path} ...")
+        elif reuse_raw:
+            log(f"raw cache not found at {raw_path}; downloading ...")
+        else:
+            log(f"raw reuse disabled; downloading to {raw_path} ...")
+        download_raw(con, shard=shard, limit=limit, name=name, raw_dir=raw_dir,
+                     force=True, log=log)
+        raw_origin = "download"
+    base = f"read_parquet('{raw_path.as_posix()}')"
     log(f"scoped rows: {con.execute(f'SELECT count(*) FROM {base}').fetchone()[0]:,}")
 
     log("missing values before preprocessing (blank strings counted as missing):")
@@ -118,4 +178,5 @@ def run(
     log(f"wrote {csv_path} ({csv_path.stat().st_size / 1e6:.1f} MB)")
     log(f"final rows: {n_written:,}")
     return {"raw_rows": res.raw_rows, "final_rows": n_written, "removed": res.removed,
-            "missing_before": before, "missing_after": after}
+            "missing_before": before, "missing_after": after,
+            "raw_path": str(raw_path), "raw_origin": raw_origin}
