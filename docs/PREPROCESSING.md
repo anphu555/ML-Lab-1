@@ -6,8 +6,9 @@ Preprocessing the **Hanoi apartment** subset of the
 `tinixai/vietnam-real-estates` dataset is split into two scripts:
 
 - `data/download_raw.py` (network): fetch the scoped rows to
-  `dataset/raw/<name>_raw.parquet` (gitignored, ~129 MB for the full run). It never
-  overwrites an existing cache unless `--force` is passed.
+  `dataset/raw/<name>_raw.parquet` (gitignored, ~129 MB for the full run) and
+  extract a matching `dataset/raw/<name>_raw.csv`. It never overwrites an existing
+  cache unless `--force` is passed.
 - `data/preprocess_full.py` (offline): clean the cached raw parquet and write
   both Parquet and CSV. It fails with a hint if the raw file is missing.
 
@@ -72,7 +73,7 @@ python data/download_raw.py           # fails if the cache already exists
 python data/download_raw.py --force   # replace an existing cache
 ```
 
-Output: `dataset/raw/vietnam_real_estates_clean_raw.parquet`.
+Outputs: `dataset/raw/vietnam_real_estates_clean_raw.parquet` and `dataset/raw/vietnam_real_estates_clean_raw.csv`.
 
 ### 2. Clean the raw rows
 

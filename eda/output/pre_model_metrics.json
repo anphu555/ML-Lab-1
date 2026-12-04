@@ -146,25 +146,25 @@
     ],
     "missing_impact_train": {
       "bedroom_count": {
-        "missing_pct_train": 9.77,
-        "median_missing": 6.7,
+        "missing_pct_train": 9.97,
+        "median_missing": 6.6,
         "median_present": 6.5,
-        "mannwhitney_p": 0.8458
+        "mannwhitney_p": 0.8389
       },
       "bathroom_count": {
-        "missing_pct_train": 15.35,
+        "missing_pct_train": 15.52,
         "median_missing": 6.5,
-        "median_present": 6.56,
-        "mannwhitney_p": 0.0103
+        "median_present": 6.55,
+        "mannwhitney_p": 0.001
       }
     },
     "exact_full_row_duplicates": 0,
     "case_insensitive_project_ward_dups": 16050,
     "pure_error_train": {
       "n_features": 6,
-      "pct_rows_in_dup_groups": 73.61,
-      "pct_dup_groups_price_conflict": 71.08,
-      "r2_max_raw": 0.971,
+      "pct_rows_in_dup_groups": 73.49,
+      "pct_dup_groups_price_conflict": 70.5,
+      "r2_max_raw": 0.9718,
       "r2_max_log": 0.927
     },
     "anomalies_full": {
@@ -227,118 +227,118 @@
     "correlations_train": [
       {
         "feature": "area",
-        "pearson_raw": 0.7225,
-        "spearman": 0.8047,
-        "pearson_log_y": 0.6313,
-        "pearson_trimmed": 0.7726,
-        "log_log": 0.8105
+        "pearson_raw": 0.7746,
+        "spearman": 0.8046,
+        "pearson_log_y": 0.5393,
+        "pearson_trimmed": 0.7722,
+        "log_log": 0.8097
       },
       {
         "feature": "bedroom_count",
-        "pearson_raw": 0.4561,
-        "spearman": 0.613,
-        "pearson_log_y": 0.6024,
-        "pearson_trimmed": 0.5258,
+        "pearson_raw": 0.4116,
+        "spearman": 0.6115,
+        "pearson_log_y": 0.6117,
+        "pearson_trimmed": 0.5281,
         "log_log": null
       },
       {
         "feature": "bathroom_count",
-        "pearson_raw": 0.4951,
-        "spearman": 0.5763,
-        "pearson_log_y": 0.5849,
-        "pearson_trimmed": 0.5701,
+        "pearson_raw": 0.4385,
+        "spearman": 0.5741,
+        "pearson_log_y": 0.5936,
+        "pearson_trimmed": 0.5702,
         "log_log": null
       },
       {
         "feature": "has_project",
-        "pearson_raw": 0.0912,
-        "spearman": 0.1603,
-        "pearson_log_y": 0.1489,
-        "pearson_trimmed": 0.1158,
+        "pearson_raw": 0.0836,
+        "spearman": 0.1608,
+        "pearson_log_y": 0.1493,
+        "pearson_trimmed": 0.1162,
         "log_log": null
       },
       {
         "feature": "days_since_start",
-        "pearson_raw": 0.064,
-        "spearman": 0.118,
-        "pearson_log_y": 0.1117,
-        "pearson_trimmed": 0.0752,
+        "pearson_raw": 0.0598,
+        "spearman": 0.1188,
+        "pearson_log_y": 0.1125,
+        "pearson_trimmed": 0.0759,
         "log_log": null
       }
     ],
     "room_step_sizes_train": {
       "bedroom_count": {
         "1": {
-          "count": 5872,
+          "count": 5814,
           "median": 3.6,
-          "mean": 4.148,
+          "mean": 4.124,
           "delta_median": null,
           "delta_log_median": null
         },
         "2": {
-          "count": 35618,
+          "count": 35706,
           "median": 5.35,
-          "mean": 5.906,
+          "mean": 5.918,
           "delta_median": 1.75,
           "delta_log_median": 0.396
         },
         "3": {
-          "count": 33105,
+          "count": 32863,
           "median": 8.0,
-          "mean": 9.328,
+          "mean": 9.347,
           "delta_median": 2.65,
           "delta_log_median": 0.402
         },
         "4": {
-          "count": 5073,
+          "count": 5104,
           "median": 13.6,
-          "mean": 17.018,
+          "mean": 16.825,
           "delta_median": 5.6,
           "delta_log_median": 0.531
         },
         "5": {
-          "count": 691,
-          "median": 25.5,
-          "mean": 31.778,
-          "delta_median": 11.9,
-          "delta_log_median": 0.629
+          "count": 692,
+          "median": 26.0,
+          "mean": 32.282,
+          "delta_median": 12.4,
+          "delta_log_median": 0.648
         }
       },
       "bathroom_count": {
         "1": {
-          "count": 13298,
+          "count": 13191,
           "median": 4.0,
-          "mean": 4.351,
+          "mean": 4.356,
           "delta_median": null,
           "delta_log_median": null
         },
         "2": {
-          "count": 55362,
+          "count": 55292,
           "median": 6.9,
-          "mean": 7.746,
+          "mean": 7.753,
           "delta_median": 2.9,
           "delta_log_median": 0.545
         },
         "3": {
-          "count": 5351,
-          "median": 12.8,
-          "mean": 15.187,
-          "delta_median": 5.9,
-          "delta_log_median": 0.618
+          "count": 5367,
+          "median": 12.83,
+          "mean": 15.23,
+          "delta_median": 5.93,
+          "delta_log_median": 0.621
         },
         "4": {
-          "count": 1170,
+          "count": 1200,
           "median": 24.0,
-          "mean": 28.771,
-          "delta_median": 11.2,
-          "delta_log_median": 0.629
+          "mean": 28.808,
+          "delta_median": 11.17,
+          "delta_log_median": 0.626
         },
         "5": {
-          "count": 276,
-          "median": 34.06,
-          "mean": 39.897,
-          "delta_median": 10.06,
-          "delta_log_median": 0.35
+          "count": 259,
+          "median": 34.1,
+          "mean": 41.037,
+          "delta_median": 10.1,
+          "delta_log_median": 0.351
         }
       }
     },
@@ -348,137 +348,137 @@
         "n_categories": 26,
         "unknown_pct": 0.0,
         "n_rare_lt_50": 6,
-        "eta2_raw": 0.1179,
-        "eta2_log_y": 0.2265,
-        "eta2_ppm2": 0.1874
+        "eta2_raw": 0.0941,
+        "eta2_log_y": 0.222,
+        "eta2_ppm2": 0.1842
       },
       {
         "feature": "house_direction",
         "n_categories": 9,
-        "unknown_pct": 44.3,
+        "unknown_pct": 44.2,
         "n_rare_lt_50": 0,
-        "eta2_raw": 0.0015,
-        "eta2_log_y": 0.0061,
-        "eta2_ppm2": 0.002
+        "eta2_raw": 0.001,
+        "eta2_log_y": 0.0057,
+        "eta2_ppm2": 0.0018
       },
       {
         "feature": "has_project",
         "n_categories": 2,
         "unknown_pct": 0.0,
         "n_rare_lt_50": 0,
-        "eta2_raw": 0.0083,
-        "eta2_log_y": 0.0222,
-        "eta2_ppm2": 0.0046
+        "eta2_raw": 0.007,
+        "eta2_log_y": 0.0223,
+        "eta2_ppm2": 0.0051
       }
     ],
     "rare_districts_lt_50_train": {
-      "Mê Linh": 48,
-      "Quốc Oai": 26,
-      "Thường Tín": 7,
-      "Sóc Sơn": 4,
+      "Mê Linh": 41,
+      "Quốc Oai": 29,
+      "Thường Tín": 4,
+      "Sóc Sơn": 3,
       "Sơn Tây": 2,
       "Ba Vì": 1
     },
     "district_slopes_top8_train": [
       {
         "district_name": "Hà Đông",
-        "slope_mvnd_per_m2": 60.4
+        "slope_mvnd_per_m2": 60.1
       },
       {
         "district_name": "Gia Lâm",
-        "slope_mvnd_per_m2": 72.6
+        "slope_mvnd_per_m2": 70.7
       },
       {
         "district_name": "Hoàng Mai",
-        "slope_mvnd_per_m2": 85.8
-      },
-      {
-        "district_name": "Thanh Xuân",
-        "slope_mvnd_per_m2": 90.4
+        "slope_mvnd_per_m2": 88.8
       },
       {
         "district_name": "Nam Từ Liêm",
-        "slope_mvnd_per_m2": 90.7
+        "slope_mvnd_per_m2": 89.6
+      },
+      {
+        "district_name": "Thanh Xuân",
+        "slope_mvnd_per_m2": 91.6
       },
       {
         "district_name": "Cầu Giấy",
-        "slope_mvnd_per_m2": 103.4
+        "slope_mvnd_per_m2": 104.3
       },
       {
         "district_name": "Đống Đa",
-        "slope_mvnd_per_m2": 124.5
+        "slope_mvnd_per_m2": 125.2
       },
       {
         "district_name": "Bắc Từ Liêm",
-        "slope_mvnd_per_m2": 137.3
+        "slope_mvnd_per_m2": 136.3
       }
     ],
     "time_drift_train": {
       "first_month": "2025-06",
       "last_month": "2026-03",
-      "ppm2_first": 69.4,
-      "ppm2_last": 86.7,
-      "ppm2_pct_change": 24.9,
+      "ppm2_first": 69.5,
+      "ppm2_last": 86.8,
+      "ppm2_pct_change": 24.8,
       "monthly": [
         {
           "month": "2025-06",
-          "count": 5214,
-          "median_price": 5.55,
-          "median_ppm2": 69.4
+          "count": 5353,
+          "median_price": 5.59,
+          "median_ppm2": 69.5
         },
         {
           "month": "2025-07",
-          "count": 8482,
+          "count": 8485,
           "median_price": 5.9,
-          "median_ppm2": 70.4
+          "median_ppm2": 70.5
         },
         {
           "month": "2025-08",
-          "count": 8526,
+          "count": 8442,
           "median_price": 6.0,
-          "median_ppm2": 73.2
+          "median_ppm2": 73.3
         },
         {
           "month": "2025-09",
-          "count": 8485,
-          "median_price": 6.31,
+          "count": 8462,
+          "median_price": 6.3,
           "median_ppm2": 76.5
         },
         {
           "month": "2025-10",
-          "count": 9229,
-          "median_price": 6.67,
+          "count": 9225,
+          "median_price": 6.7,
           "median_ppm2": 81.5
         },
         {
           "month": "2025-11",
-          "count": 9334,
+          "count": 9403,
           "median_price": 6.93,
           "median_ppm2": 84.5
         },
         {
           "month": "2025-12",
-          "count": 11492,
+          "count": 11641,
           "median_price": 6.9,
-          "median_ppm2": 86.2
+          "median_ppm2": 86.4
         },
         {
           "month": "2026-01",
-          "count": 7546,
-          "median_price": 6.9,
-          "median_ppm2": 87.4
+          "count": 7490,
+          "median_price": 6.85,
+          "median_ppm2": 87.3
         },
         {
           "month": "2026-02",
-          "count": 4669,
-          "median_price": 7.1,
+          "count": 4645,
+          "median_price": 7.15,
           "median_ppm2": 88.0
         },
         {
           "month": "2026-03",
-          "count": 16218,
-          "median_price": 6.9,
-          "median_ppm2": 86.7
+          "count": 16049,
+          "median_price": 6.89,
+          "median_ppm2": 86.8
         }
       ]
     }
@@ -486,110 +486,110 @@
   "step3_target_distribution": {
     "target_distribution_train": {
       "price_billion": {
-        "mean": 8.26,
-        "median": 6.55,
-        "std": 8.0,
-        "skew": 10.896,
-        "excess_kurtosis": 258.23
+        "mean": 8.27,
+        "median": 6.5,
+        "std": 8.82,
+        "skew": 30.709,
+        "excess_kurtosis": 3011.78
       },
       "log_price_billion": {
         "mean": 1.92,
-        "median": 1.88,
+        "median": 1.87,
         "std": 0.56,
-        "skew": 0.713,
-        "excess_kurtosis": 1.98
+        "skew": 0.717,
+        "excess_kurtosis": 2.06
       },
       "price_per_m2": {
-        "mean": 87.6,
+        "mean": 87.5,
         "median": 81.2,
-        "skew": 7.471
+        "skew": 7.5
       }
     },
     "heteroscedasticity_ratios_train": {
-      "raw_std_max_over_min": 13.18,
-      "log_std_max_over_min": 1.96,
-      "log_std_max_over_min_d1_to_d9": 1.2
+      "raw_std_max_over_min": 15.64,
+      "log_std_max_over_min": 1.95,
+      "log_std_max_over_min_d1_to_d9": 1.19
     },
     "area_decile_dispersion_train": [
       {
         "decile": "(3.999, 50.0]",
         "area_median": 43.2,
-        "price_std": 1.4172,
+        "price_std": 1.413,
         "price_iqr": 1.42,
-        "log_price_std": 0.3356,
+        "log_price_std": 0.3358,
         "log_price_iqr": 0.4126
       },
       {
         "decile": "(50.0, 61.0]",
         "area_median": 57.0,
-        "price_std": 1.8042,
-        "price_iqr": 1.56,
-        "log_price_std": 0.3113,
-        "log_price_iqr": 0.3502
+        "price_std": 1.7691,
+        "price_iqr": 1.54,
+        "log_price_std": 0.3075,
+        "log_price_iqr": 0.3441
       },
       {
         "decile": "(61.0, 68.0]",
         "area_median": 65.0,
-        "price_std": 1.6535,
-        "price_iqr": 1.6615,
-        "log_price_std": 0.2876,
-        "log_price_iqr": 0.3307
+        "price_std": 1.7153,
+        "price_iqr": 1.7263,
+        "log_price_std": 0.2897,
+        "log_price_iqr": 0.3429
       },
       {
         "decile": "(68.0, 75.0]",
         "area_median": 72.0,
-        "price_std": 2.1882,
-        "price_iqr": 2.25,
-        "log_price_std": 0.3081,
-        "log_price_iqr": 0.3947
+        "price_std": 2.1591,
+        "price_iqr": 2.21,
+        "log_price_std": 0.3083,
+        "log_price_iqr": 0.3861
       },
       {
-        "decile": "(75.0, 81.0]",
-        "area_median": 79.0,
-        "price_std": 2.3775,
+        "decile": "(75.0, 80.8]",
+        "area_median": 78.0,
+        "price_std": 2.3742,
         "price_iqr": 2.4,
-        "log_price_std": 0.3111,
+        "log_price_std": 0.3116,
         "log_price_iqr": 0.3857
       },
       {
-        "decile": "(81.0, 90.0]",
-        "area_median": 86.0,
-        "price_std": 2.3805,
-        "price_iqr": 2.6,
-        "log_price_std": 0.2948,
-        "log_price_iqr": 0.3758
+        "decile": "(80.8, 90.0]",
+        "area_median": 85.5,
+        "price_std": 2.4285,
+        "price_iqr": 2.4775,
+        "log_price_std": 0.2974,
+        "log_price_iqr": 0.3597
       },
       {
         "decile": "(90.0, 100.0]",
         "area_median": 96.0,
-        "price_std": 3.4532,
-        "price_iqr": 2.72,
-        "log_price_std": 0.2924,
-        "log_price_iqr": 0.346
+        "price_std": 3.358,
+        "price_iqr": 2.715,
+        "log_price_std": 0.2928,
+        "log_price_iqr": 0.3446
       },
       {
         "decile": "(100.0, 113.0]",
-        "area_median": 106.4,
-        "price_std": 3.719,
+        "area_median": 106.1,
+        "price_std": 3.8351,
         "price_iqr": 3.8,
-        "log_price_std": 0.3236,
+        "log_price_std": 0.3261,
         "log_price_iqr": 0.4144
       },
       {
         "decile": "(113.0, 136.0]",
         "area_median": 123.0,
-        "price_std": 5.1865,
-        "price_iqr": 4.6,
-        "log_price_std": 0.3458,
-        "log_price_iqr": 0.4367
+        "price_std": 4.933,
+        "price_iqr": 4.556,
+        "log_price_std": 0.3438,
+        "log_price_iqr": 0.4315
       },
       {
-        "decile": "(136.0, 5500.0]",
+        "decile": "(136.0, 12446.0]",
         "area_median": 162.0,
-        "price_std": 18.6763,
-        "price_iqr": 11.01,
-        "log_price_std": 0.5624,
-        "log_price_iqr": 0.6514
+        "price_std": 22.0969,
+        "price_iqr": 11.005,
+        "log_price_std": 0.5635,
+        "log_price_iqr": 0.651
       }
     ]
   },
@@ -597,95 +597,95 @@
     "pearson_matrix_train": {
       "area": {
         "area": 1.0,
-        "bedroom_count": 0.6718,
-        "bathroom_count": 0.6443,
-        "has_project": 0.0735,
-        "days_since_start": -0.0272
+        "bedroom_count": 0.5032,
+        "bathroom_count": 0.4744,
+        "has_project": 0.0609,
+        "days_since_start": -0.0191
       },
       "bedroom_count": {
-        "area": 0.6718,
+        "area": 0.5032,
         "bedroom_count": 1.0,
-        "bathroom_count": 0.6818,
-        "has_project": 0.0159,
-        "days_since_start": -0.0276
+        "bathroom_count": 0.6897,
+        "has_project": 0.0143,
+        "days_since_start": -0.0278
       },
       "bathroom_count": {
-        "area": 0.6443,
-        "bedroom_count": 0.6818,
+        "area": 0.4744,
+        "bedroom_count": 0.6897,
         "bathroom_count": 1.0,
-        "has_project": 0.0845,
-        "days_since_start": -0.0086
+        "has_project": 0.0854,
+        "days_since_start": -0.0081
       },
       "has_project": {
-        "area": 0.0735,
-        "bedroom_count": 0.0159,
-        "bathroom_count": 0.0845,
+        "area": 0.0609,
+        "bedroom_count": 0.0143,
+        "bathroom_count": 0.0854,
         "has_project": 1.0,
-        "days_since_start": 0.0201
+        "days_since_start": 0.0195
       },
       "days_since_start": {
-        "area": -0.0272,
-        "bedroom_count": -0.0276,
-        "bathroom_count": -0.0086,
-        "has_project": 0.0201,
+        "area": -0.0191,
+        "bedroom_count": -0.0278,
+        "bathroom_count": -0.0081,
+        "has_project": 0.0195,
         "days_since_start": 1.0
       }
     },
     "spearman_matrix_train": {
       "area": {
         "area": 1.0,
-        "bedroom_count": 0.7985,
-        "bathroom_count": 0.6639,
-        "has_project": 0.1084,
-        "days_since_start": -0.0366
+        "bedroom_count": 0.7969,
+        "bathroom_count": 0.6622,
+        "has_project": 0.1068,
+        "days_since_start": -0.0351
       },
       "bedroom_count": {
-        "area": 0.7985,
+        "area": 0.7969,
         "bedroom_count": 1.0,
-        "bathroom_count": 0.615,
-        "has_project": 0.0246,
-        "days_since_start": -0.0306
+        "bathroom_count": 0.6129,
+        "has_project": 0.0231,
+        "days_since_start": -0.0299
       },
       "bathroom_count": {
-        "area": 0.6639,
-        "bedroom_count": 0.615,
+        "area": 0.6622,
+        "bedroom_count": 0.6129,
         "bathroom_count": 1.0,
-        "has_project": 0.1068,
-        "days_since_start": -0.0086
+        "has_project": 0.106,
+        "days_since_start": -0.0067
       },
       "has_project": {
-        "area": 0.1084,
-        "bedroom_count": 0.0246,
-        "bathroom_count": 0.1068,
+        "area": 0.1068,
+        "bedroom_count": 0.0231,
+        "bathroom_count": 0.106,
         "has_project": 1.0,
-        "days_since_start": 0.0202
+        "days_since_start": 0.0196
       },
       "days_since_start": {
-        "area": -0.0366,
-        "bedroom_count": -0.0306,
-        "bathroom_count": -0.0086,
-        "has_project": 0.0202,
+        "area": -0.0351,
+        "bedroom_count": -0.0299,
+        "bathroom_count": -0.0067,
+        "has_project": 0.0196,
         "days_since_start": 1.0
       }
     },
     "vif_numeric_imputed": {
-      "area": 1.397,
-      "bedroom_count": 1.774,
-      "bathroom_count": 1.74,
-      "has_project": 1.01
+      "area": 1.248,
+      "bedroom_count": 1.75,
+      "bathroom_count": 1.726,
+      "has_project": 1.009
     },
     "vif_numeric_trimmed": {
-      "area": 2.581,
-      "bedroom_count": 2.438,
-      "bathroom_count": 2.185,
+      "area": 2.573,
+      "bedroom_count": 2.431,
+      "bathroom_count": 2.179,
       "has_project": 1.022
     },
     "ohe_drop_first_district": "Ba Vì",
     "ohe_drop_first_count": 1,
-    "ohe_condition_number_drop_first": 2198.7,
-    "ohe_max_vif_drop_first": 12187.9,
+    "ohe_condition_number_drop_first": 2189.4,
+    "ohe_max_vif_drop_first": 12165.0,
     "ohe_mode_district": "Nam Từ Liêm",
-    "ohe_condition_number_drop_mode": 429.0,
-    "ohe_max_vif_drop_mode": 1.83
+    "ohe_condition_number_drop_mode": 419.3,
+    "ohe_max_vif_drop_mode": 1.81
   }
 }

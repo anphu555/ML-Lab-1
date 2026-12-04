@@ -1,4 +1,5 @@
-"""Download the scoped Hanoi apartment rows to dataset/raw/<name>_raw.parquet.
+"""Download the scoped Hanoi apartment rows to dataset/raw/<name>_raw.parquet
+and extract dataset/raw/<name>_raw.csv.
 
 This is the network step only. Cleaning is done by data/preprocess_full.py.
 
@@ -39,9 +40,9 @@ def main() -> None:
     parser.add_argument("--name", default=DEFAULT_NAME,
                         help=f"Raw filename stem (default: {DEFAULT_NAME}).")
     parser.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR,
-                        help=f"Where the raw parquet is cached (default: {DEFAULT_RAW_DIR}).")
+                        help=f"Where the raw parquet and csv are stored (default: {DEFAULT_RAW_DIR}).")
     parser.add_argument("--force", action="store_true",
-                        help="Replace the raw parquet if it already exists.")
+                        help="Replace the raw parquet and csv if they already exist.")
     parser.add_argument("--memory-limit", default="3GB", help="DuckDB memory limit (default: 3GB).")
     parser.add_argument("--threads", type=int, default=4, help="DuckDB worker threads (default: 4).")
     parser.add_argument("--temp-dir", type=Path, default=DEFAULT_TEMP_DIR,
@@ -66,6 +67,7 @@ def main() -> None:
         force=args.force,
     )
     print(f"raw rows: {result['raw_rows']:,} -> {result['raw_path']}")
+    print(f"raw csv:  {result['raw_csv_path']}")
 
 
 if __name__ == "__main__":

@@ -8,7 +8,8 @@ bathrooms, district, house direction and whether the unit belongs to a named pro
 - Source: [Tinix Vietnam Real Estate Listings 2025–2026](https://huggingface.co/datasets/tinixai/vietnam-real-estates)
   (TiniX AI, CC BY-NC 4.0), filtered to `province_name = Hà Nội`, `property_type_name = Căn hộ chung cư`.
 - `data/preprocess/` works in two steps. `data/download_raw.py` fetches the scoped listings from
-  the 10 remote shards into `dataset/raw/vietnam_real_estates_clean_raw.parquet` (~129 MB, gitignored);
+  the 10 remote shards into `dataset/raw/vietnam_real_estates_clean_raw.parquet` (~129 MB, gitignored)
+  and extracts `dataset/raw/vietnam_real_estates_clean_raw.csv`;
   `data/preprocess_full.py` cleans that file offline into
   `dataset/processed/vietnam_real_estates_clean.parquet` (111,494 rows, gitignored, ~2.5 MB).
 - `dataset/` is gitignored locally. To build or refresh the dataset from Hugging Face, run
@@ -103,7 +104,7 @@ predict price in tỷ VND; never touch the test set while tuning (use CV on the 
 dataset/                         gitignored local data (raw/, processed/, .duckdb_tmp/)
 data/
   loader.py                      loads dataset/processed/*.parquet, derives has_project, shared split
-  download_raw.py                network step: fetch the scoped raw parquet (--force to replace)
+  download_raw.py                network step: fetch raw parquet and extract raw CSV (--force to replace)
   preprocess_full.py             offline step: clean the cached raw parquet
   preprocess/                    pipeline: config, duck, direction, text, cleaning, checks, pipeline
 eda/

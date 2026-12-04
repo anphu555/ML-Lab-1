@@ -1,7 +1,8 @@
 """End-to-end preprocessing: remote shards -> raw parquet -> cleaning -> checks -> files.
 
 ``download_raw()`` fetches the scoped Hanoi-apartment rows to
-``dataset/raw/<name>_raw.parquet`` (gitignored); ``data/download_raw.py`` exposes
+``dataset/raw/<name>_raw.parquet`` (gitignored) and extracts a matching
+``dataset/raw/<name>_raw.csv``; ``data/download_raw.py`` exposes
 it and requires ``--force`` to replace an existing cache. ``run()`` cleans from
 that file, reusing it by default; it only downloads when the file is missing or
 ``refresh_raw=True``.
@@ -70,6 +71,29 @@ def raw_path_for(raw_dir: Path, name: str) -> Path:
     return Path(raw_dir).resolve() / f"{name}_raw.parquet"
 
 
+def raw_csv_path_for(raw_dir: Path, name: str) -> Path:
+    """Where the raw CSV extracted from the cached parquet is written (gitignored)."""
+    return raw_path_for(raw_dir, name).with_suffix(".csv")
+
+
+def export_raw_csv(
+    con: duckdb.DuckDBPyConnection,
+    raw_path: Path,
+    csv_path: Path,
+    log=print,
+) -> Path:
+    """Extract a raw parquet cache to CSV via DuckDB."""
+    raw_path = Path(raw_path).resolve()
+    csv_path = Path(csv_path).resolve()
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    log(f"extracting raw csv to {csv_path} ...")
+    con.execute(
+        f"COPY (SELECT * FROM read_parquet('{raw_path.as_posix()}')) "
+        f"TO '{csv_path.as_posix()}' (HEADER, DELIMITER ',')"
+    )
+    return csv_path
+
+
 def count_rows(con: duckdb.DuckDBPyConnection, raw_path: Path) -> int:
     relation = f"read_parquet('{Path(raw_path).as_posix()}')"
     return int(con.execute(f"SELECT count(*) FROM {relation}").fetchone()[0])
@@ -83,24 +107,40 @@ def download_raw(
     name: str = DEFAULT_NAME,
     raw_dir: Path = DEFAULT_RAW_DIR,
     force: bool = False,
+    export_csv: bool = True,
     log=print,
 ) -> dict:
-    """Fetch the scoped rows to ``<raw_dir>/<name>_raw.parquet``.
+    """Fetch the scoped rows to ``<raw_dir>/<name>_raw.parquet`` and extract ``.csv``.
 
     Refuses to overwrite an existing cache unless ``force`` is set.
     """
     raw_dir = Path(raw_dir).resolve()
     raw_path = raw_path_for(raw_dir, name)
+    raw_csv_path = raw_csv_path_for(raw_dir, name)
     if raw_path.exists() and not force:
         rows = count_rows(con, raw_path)
         log(f"raw cache already exists: {raw_path} ({rows:,} rows); use --force to replace")
-        return {"raw_path": str(raw_path), "raw_rows": rows, "downloaded": False}
+        if export_csv and not raw_csv_path.exists():
+            export_raw_csv(con, raw_path, raw_csv_path, log=log)
+        return {
+            "raw_path": str(raw_path),
+            "raw_csv_path": str(raw_csv_path),
+            "raw_rows": rows,
+            "downloaded": False,
+        }
 
     scoped = scoped_source(build_source(shard, limit))
     raw_dir.mkdir(parents=True, exist_ok=True)
     log(f"downloading scoped input to {raw_path} ...")
     con.execute(f"COPY (SELECT * FROM {scoped}) TO '{raw_path.as_posix()}' (FORMAT PARQUET)")
-    return {"raw_path": str(raw_path), "raw_rows": count_rows(con, raw_path), "downloaded": True}
+    if export_csv:
+        export_raw_csv(con, raw_path, raw_csv_path, log=log)
+    return {
+        "raw_path": str(raw_path),
+        "raw_csv_path": str(raw_csv_path),
+        "raw_rows": count_rows(con, raw_path),
+        "downloaded": True,
+    }
 
 
 def run(
