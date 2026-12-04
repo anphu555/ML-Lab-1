@@ -147,7 +147,7 @@ small tests.
 3. Clean price.
 4. Drop numeric outliers.
 5. Normalize `house_direction`.
-6. Remove duplicates by the 11-attribute key (keep newest `published_at`).
+6. Remove duplicates by the 10-attribute key (keep newest `published_at`).
 7. Cast counts to `INTEGER`, compute the target and apply the price/m² bound.
 8. Write Parquet, then generate CSV from the Parquet file.
 
@@ -185,13 +185,15 @@ are kept (no imputation).
 | Field | Valid range |
 | --- | --- |
 | `area` | 1 – 100,000 m² |
-| `floor_count` | 1 – 100 |
 | `bedroom_count` | `>= 0` (no upper bound) |
 | `bathroom_count` | `>= 0` (no upper bound) |
 
 The two lower-only fields have no upper bound because plausible values could not
 be verified. These are broad "physically possible" limits, not statistical
 outlier fences.
+
+`floor_count` is dropped entirely: it is 99.7% missing and is not used as a
+model feature.
 
 ### Direction normalization
 
@@ -233,12 +235,13 @@ The script runs a built-in self-test of these cases before processing.
 
 ### Duplicates
 
-- Duplicate key: 11 attributes (`property_type_name`, `province_name`,
+- Duplicate key: 10 attributes (`property_type_name`, `province_name`,
   `district_name`, `ward_name`, `street_name`, `project_name`, `area`,
-  `floor_count`, `bedroom_count`, `bathroom_count`, `house_direction`).
+  `bedroom_count`, `bathroom_count`, `house_direction`).
   NULLs compare equal. `price` and `published_at` are not in the key.
 - `name` and `description` are listing text, not apartment attributes, so they are
-  excluded from both the output and the key.
+  excluded from both the output and the key. `floor_count` is excluded because it
+  is 99.7% missing.
 - Rows that share the key are collapsed to the one with the newest
   `published_at` (ties: higher price). The count of key groups and of groups with
   conflicting prices is logged.
@@ -260,21 +263,21 @@ The script runs a built-in self-test of these cases before processing.
 ### Not done
 
 - No numeric imputation in preprocessing (models impute with `SimpleImputer`, fitted on train).
-- No sparse-column dropping (`floor_count` is kept).
+- No other sparse-column dropping (`floor_count` was removed at 99.7% missing).
 - No price cap in billions (the price/m² bound handles impossible values).
 - No filtering beyond the Hanoi apartment scope.
 
 ## Output schema
 
-13 selected source columns plus the target (14 columns total):
+12 selected source columns plus the target (13 columns total):
 
 `property_type_name`, `province_name`, `district_name`, `ward_name`,
-`street_name`, `project_name`, `area`, `floor_count`, `bedroom_count`,
+`street_name`, `project_name`, `area`, `bedroom_count`,
 `bathroom_count`, `price`, `house_direction`, `published_at`, `price_billion`.
 
 - `price` is `DOUBLE` in VND; `price_billion = price / 1e9` is the model target.
 - `published_at` stays `VARCHAR` (raw ISO-8601 text) and may be NULL.
-- `bedroom_count`, `bathroom_count`, and `floor_count` are `INTEGER`.
+- `bedroom_count` and `bathroom_count` are `INTEGER`.
 - `house_direction` contains only the 8 canonical directions plus `Khác` /
   `Không rõ`.
 - See the column table in `README.md` for one-line meanings.
@@ -298,35 +301,35 @@ scoped rows: 303,589
   removed price NULL or unparseable: 34,488
   removed price <= 0: 11,462
   removed numeric bounds: 1
-  removed duplicate key (keep newest): 145,811
+  removed duplicate key (keep newest): 145,944
   removed price/m2 outside [5, 1000]: 200
 zero-width characters removed: {'project_name': 66, ...}
 numeric violations (before bounds): {'area': 1, ...}
-key duplicate groups: 44,916 (different prices: 31,319)
-all consistency checks passed on 111,627 rows
+key duplicate groups: 44,948 (different prices: 31,347)
+all consistency checks passed on 111,494 rows
 wrote ...\data\processed\vietnam_real_estates_clean.parquet (2.5 MB)
-wrote ...\data\processed\vietnam_real_estates_clean.csv (16.4 MB)
-final rows: 111,627
+wrote ...\data\processed\vietnam_real_estates_clean.csv (16.2 MB)
+final rows: 111,494
 ```
 
 ## Validation performed
 
-### Full run (303,589 scoped -> 111,627 final)
+### Full run (303,589 scoped -> 111,494 final)
 
 Checks run before writing and again on the written file; any failure raises and
 the run exits non-zero:
 
-- Reconciliation: `raw - removed = final` (303,589 - 191,962 = 111,627).
-- Column set and order match `FINAL_COLUMNS` (14 columns).
-- `bedroom_count`, `bathroom_count`, `floor_count` are `INTEGER`.
+- Reconciliation: `raw - removed = final` (303,589 - 192,095 = 111,494).
+- Column set and order match `FINAL_COLUMNS` (13 columns).
+- `bedroom_count` and `bathroom_count` are `INTEGER`.
 - `price > 0` and `price_billion = price / 1e9`.
 - No numeric value outside `NUMERIC_BOUNDS` (NULL allowed).
 - `house_direction` is in the canonical set (no NULLs).
 - `published_at` is raw text and may be NULL.
-- No duplicate 11-attribute keys remain.
+- No duplicate 10-attribute keys remain.
 - No control characters in the text fields.
 - Price/m² is inside `[5, 1000]` for every row.
-- Parquet and CSV row counts match the written Parquet (111,627).
+- Parquet and CSV row counts match the written Parquet (111,494).
 
 ## Memory / OOM notes
 

@@ -31,23 +31,22 @@ DIRECTION_FIELDS = ["house_direction"]
 # (lo, hi). hi=None means no upper bound (only the lower bound is enforced).
 NUMERIC_BOUNDS = {
     "area": (1, 100_000),
-    "floor_count": (1, 100),
     "bedroom_count": (0, None),
     "bathroom_count": (0, None),
 }
 
 # Count fields stored as DOUBLE in the source. Cast to INTEGER after the NULL
 # policy; the checks assert they are integer-valued before the cast.
-INTEGER_COUNT_COLUMNS = ["bedroom_count", "bathroom_count", "floor_count"]
+INTEGER_COUNT_COLUMNS = ["bedroom_count", "bathroom_count"]
 
 # Absolute price per m2 bounds (million VND / m2), inclusive. Upper bound sits just
 # above the top of the Grand Hanoi resale range (488-888 mVND/m2).
 PRICE_PER_M2_BOUNDS = (5, 1000)
 
-# Duplicate key (11 attributes). Rows equal on all of these are duplicates; the
+# Duplicate key (10 attributes). Rows equal on all of these are duplicates; the
 # newest published_at is kept (ties: higher price). price and published_at are
 # deliberately NOT in the key. name/description are listing text, not apartment
-# attributes, so they are excluded.
+# attributes, so they are excluded; floor_count is 99.7% missing so it is too.
 DUP_KEY = [
     "property_type_name",
     "province_name",
@@ -56,7 +55,6 @@ DUP_KEY = [
     "street_name",
     "project_name",
     "area",
-    "floor_count",
     "bedroom_count",
     "bathroom_count",
     "house_direction",
@@ -66,7 +64,6 @@ DUP_KEY = [
 SOURCE_OTHER_COLUMNS = [
     "price",
     "area",
-    "floor_count",
     "bedroom_count",
     "bathroom_count",
     "house_direction",
@@ -81,7 +78,6 @@ OUTPUT_COLUMNS = [
     "street_name",
     "project_name",
     "area",
-    "floor_count",
     "bedroom_count",
     "bathroom_count",
     "price",

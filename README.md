@@ -10,14 +10,14 @@ bathrooms, district, house direction and whether the unit belongs to a named pro
 - `src/preprocess/` works in two steps. `scripts/download_raw.py` fetches the scoped listings from
   the 10 remote shards into `data/raw/vietnam_real_estates_clean_raw.parquet` (~129 MB, gitignored);
   `scripts/preprocess_full.py` cleans that file offline into
-  `data/processed/vietnam_real_estates_clean.parquet` (111,627 rows, committed, ~2.5 MB).
+  `data/processed/vietnam_real_estates_clean.parquet` (111,494 rows, committed, ~2.5 MB).
 - Price is VND. `price_billion` (= price / 1e9) is the modelling target. Rules are in `PREPROCESSING.md`.
 - `src/data.py` reads the parquet, derives `has_project` (1 if `project_name` is set), and defines the
   **single shared 80/20 train/test split (seed 42)** that every model uses.
 
 ## Columns
 
-One row per Hanoi apartment listing (14 columns).
+One row per Hanoi apartment listing (13 columns).
 
 | Column | Meaning |
 | --- | --- |
@@ -28,7 +28,6 @@ One row per Hanoi apartment listing (14 columns).
 | `street_name` | Street |
 | `project_name` | Building/project name; `NULL` when no project is named (984 distinct values) |
 | `area` | Floor area in m² |
-| `floor_count` | Number of floors (>99% missing) |
 | `bedroom_count` | Number of bedrooms |
 | `bathroom_count` | Number of bathrooms |
 | `price` | Asking price in VND |
@@ -39,7 +38,7 @@ One row per Hanoi apartment listing (14 columns).
 Notes:
 
 - `has_project` is not stored; `src/data.py` derives it as `project_name IS NOT NULL` (1/0).
-- `floor_count` is kept in the data but is too sparse to use as a model feature.
+- `floor_count` is removed (99.7% missing, not used as a feature).
 - Model features are `area`, `bedroom_count`, `bathroom_count`, `district_name`,
   `house_direction`, and `has_project`.
 
@@ -85,7 +84,7 @@ Vietnamese output otherwise fails with a cp1252 error.
 
 | File | Model | Owner | Status |
 | --- | --- | --- | --- |
-| `src/models/m1_ols.py` | OLS baseline, median-imputed numerics, one-hot categoricals, `has_project` (reference implementation) | L1-lead | done (test R² 0.783, RMSE 4.972 tỷ) |
+| `src/models/m1_ols.py` | OLS baseline, median-imputed numerics, one-hot categoricals, `has_project` (reference implementation) | L1-lead | done (test R² 0.772, RMSE 5.100 tỷ) |
 | `src/models/m2_log_target.py` | Log-target OLS | L3-repro | TODO |
 | `src/models/m3_poly.py` | Polynomial / interaction OLS | L3-improve | TODO |
 | `src/models/m4_ridge.py` | Ridge (alpha by CV on train) | L1-app | TODO |

@@ -18,7 +18,7 @@ def _final_row(**overrides):
     row.update({
         "property_type_name": "Căn hộ chung cư", "province_name": "Hà Nội",
         "district_name": "Cầu Giấy", "ward_name": None, "street_name": None,
-        "project_name": None, "area": 70.0, "floor_count": None,
+        "project_name": None, "area": 70.0,
         "bedroom_count": 2, "bathroom_count": 2, "price": 3.5e9,
         "house_direction": "Đông", "published_at": "2026-07-01T00:00:00",
         "price_billion": 3.5,
@@ -33,8 +33,7 @@ def _load(con, rows, name="t"):
     # Let the INTEGER dtype checks see the right types.
     con.execute(f"CREATE OR REPLACE TABLE {name}_typed AS SELECT * REPLACE ("
                 "CAST(bedroom_count AS INTEGER) AS bedroom_count, "
-                "CAST(bathroom_count AS INTEGER) AS bathroom_count, "
-                "CAST(floor_count AS INTEGER) AS floor_count) FROM " + name)
+                "CAST(bathroom_count AS INTEGER) AS bathroom_count) FROM " + name)
     return f"{name}_typed"
 
 
