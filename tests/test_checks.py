@@ -16,14 +16,11 @@ def con():
 def _final_row(**overrides):
     row = {c: None for c in FINAL_COLUMNS}
     row.update({
-        "name": "A", "description": "B", "property_type_name": "Căn hộ chung cư",
-        "province_name": "Hà Nội", "district_name": "Cầu Giấy", "ward_name": None,
-        "street_name": None, "project_name": None, "area": 70.0,
-        "floor_count": None, "frontage_width": None, "house_depth": None,
-        "road_width": None, "bedroom_count": 2, "bathroom_count": 2,
-        "price": 3.5e9, "house_direction": "Đông", "balcony_direction": "Tây",
-        "published_at": pd.Timestamp("2026-07-01"), "published_year": 2026,
-        "published_month": 7, "published_day": 1, "published_weekday": "Wednesday",
+        "property_type_name": "Căn hộ chung cư", "province_name": "Hà Nội",
+        "district_name": "Cầu Giấy", "ward_name": None, "street_name": None,
+        "project_name": None, "area": 70.0,
+        "bedroom_count": 2, "bathroom_count": 2, "price": 3.5e9,
+        "house_direction": "Đông", "published_at": "2026-07-01T00:00:00",
         "price_billion": 3.5,
     })
     row.update(overrides)
@@ -36,8 +33,7 @@ def _load(con, rows, name="t"):
     # Let the INTEGER dtype checks see the right types.
     con.execute(f"CREATE OR REPLACE TABLE {name}_typed AS SELECT * REPLACE ("
                 "CAST(bedroom_count AS INTEGER) AS bedroom_count, "
-                "CAST(bathroom_count AS INTEGER) AS bathroom_count, "
-                "CAST(floor_count AS INTEGER) AS floor_count) FROM " + name)
+                "CAST(bathroom_count AS INTEGER) AS bathroom_count) FROM " + name)
     return f"{name}_typed"
 
 
@@ -76,14 +72,8 @@ def test_duplicate_key_fails(con):
         checks.check_key_unique(con, rel)
 
 
-def test_missing_published_fails(con):
-    rel = _load(con, [_final_row(published_at=None)])
-    with pytest.raises(AssertionError, match="published_at"):
-        checks.check_published(con, rel)
-
-
 def test_control_char_fails(con):
-    rel = _load(con, [_final_row(description="a\x01b")])
+    rel = _load(con, [_final_row(project_name="a\x01b")])
     with pytest.raises(AssertionError, match="control"):
         checks.check_no_control_chars(con, rel)
 

@@ -1,7 +1,7 @@
 # Lab 01 — Hanoi Apartment Price Prediction with Linear Regression
 
 Predict the asking price (tỷ VND) of Hanoi apartments for sale from area, bedrooms,
-bathrooms, district, directions and whether the unit belongs to a named project.
+bathrooms, district, house direction and whether the unit belongs to a named project.
 
 ## Data
 
@@ -10,49 +10,37 @@ bathrooms, district, directions and whether the unit belongs to a named project.
 - `src/preprocess/` works in two steps. `scripts/download_raw.py` fetches the scoped listings from
   the 10 remote shards into `data/raw/vietnam_real_estates_clean_raw.parquet` (~129 MB, gitignored);
   `scripts/preprocess_full.py` cleans that file offline into
-  `data/processed/vietnam_real_estates_clean.parquet` (243,458 rows, committed, ~99 MB).
+  `data/processed/vietnam_real_estates_clean.parquet` (111,494 rows, committed, ~2.5 MB).
 - Price is VND. `price_billion` (= price / 1e9) is the modelling target. Rules are in `PREPROCESSING.md`.
 - `src/data.py` reads the parquet, derives `has_project` (1 if `project_name` is set), and defines the
   **single shared 80/20 train/test split (seed 42)** that every model uses.
 
 ## Columns
 
-One row per Hanoi apartment listing (24 columns).
+One row per Hanoi apartment listing (13 columns).
 
 | Column | Meaning |
 | --- | --- |
-| `name` | Listing / unit title |
-| `description` | Free-text listing description |
 | `property_type_name` | Property type; always `Căn hộ chung cư` after the scope filter |
 | `province_name` | Province/city; always `Hà Nội` |
 | `district_name` | District |
 | `ward_name` | Ward |
 | `street_name` | Street |
-| `project_name` | Building/project name; `NULL` when no project is named |
+| `project_name` | Building/project name; `NULL` when no project is named (984 distinct values) |
 | `area` | Floor area in m² |
-| `floor_count` | Number of floors (>99% missing) |
-| `frontage_width` | Street frontage width in m (>99% missing) |
-| `house_depth` | House depth in m (>99% missing) |
-| `road_width` | Access-road width in m (>99% missing) |
 | `bedroom_count` | Number of bedrooms |
 | `bathroom_count` | Number of bathrooms |
 | `price` | Asking price in VND |
 | `house_direction` | Unit's facing direction (canonical directions + `Khác` / `Không rõ`) |
-| `balcony_direction` | Balcony direction (same value set) |
-| `published_at` | Listing publication timestamp |
-| `published_year` | Publication year (derived) |
-| `published_month` | Publication month (derived) |
-| `published_day` | Publication day (derived) |
-| `published_weekday` | English weekday name, e.g. `Wednesday` (derived) |
+| `published_at` | Listing publication timestamp, kept as raw text |
 | `price_billion` | `price / 1e9` in billion VND; the model target |
 
 Notes:
 
 - `has_project` is not stored; `src/data.py` derives it as `project_name IS NOT NULL` (1/0).
-- `floor_count`, `frontage_width`, `house_depth`, and `road_width` are kept in the
-  data but are too sparse to use as model features.
+- `floor_count` is removed (99.7% missing, not used as a feature).
 - Model features are `area`, `bedroom_count`, `bathroom_count`, `district_name`,
-  `house_direction`, `balcony_direction`, and `has_project`.
+  `house_direction`, and `has_project`.
 
 ## Setup
 
@@ -96,7 +84,7 @@ Vietnamese output otherwise fails with a cp1252 error.
 
 | File | Model | Owner | Status |
 | --- | --- | --- | --- |
-| `src/models/m1_ols.py` | OLS baseline, median-imputed numerics, one-hot categoricals, `has_project` (reference implementation) | L1-lead | done (test R² 0.732, RMSE 4.417 tỷ) |
+| `src/models/m1_ols.py` | OLS baseline, median-imputed numerics, one-hot categoricals, `has_project` (reference implementation) | L1-lead | done (test R² 0.772, RMSE 5.100 tỷ) |
 | `src/models/m2_log_target.py` | Log-target OLS | L3-repro | TODO |
 | `src/models/m3_poly.py` | Polynomial / interaction OLS | L3-improve | TODO |
 | `src/models/m4_ridge.py` | Ridge (alpha by CV on train) | L1-app | TODO |

@@ -146,17 +146,17 @@ small tests.
 2. `preprocess_full.py`: read that raw parquet and normalize text fields.
 3. Clean price.
 4. Drop numeric outliers.
-5. Normalize directions.
-6. Parse `published_at` and add date parts.
-7. Remove duplicates by the 17-attribute key (keep newest `published_at`).
+5. Normalize `house_direction`.
+6. Remove duplicates by the 10-attribute key (keep newest `published_at`).
+7. Cast counts to `INTEGER`, compute the target and apply the price/m² bound.
 8. Write Parquet, then generate CSV from the Parquet file.
 
 ## Preprocessing decisions
 
 ### Text fields
 
-Fields: `name`, `description`, `property_type_name`, `province_name`,
-`district_name`, `ward_name`, `street_name`, `project_name`.
+Fields: `property_type_name`, `province_name`, `district_name`, `ward_name`,
+`street_name`, `project_name`.
 
 - Trim leading/trailing whitespace.
 - Collapse internal whitespace (including non-breaking spaces) to one space.
@@ -185,20 +185,19 @@ are kept (no imputation).
 | Field | Valid range |
 | --- | --- |
 | `area` | 1 – 100,000 m² |
-| `floor_count` | 1 – 100 |
-| `road_width` | 0.5 – 200 m |
 | `bedroom_count` | `>= 0` (no upper bound) |
 | `bathroom_count` | `>= 0` (no upper bound) |
-| `frontage_width` | `>= 0` (no upper bound) |
-| `house_depth` | `>= 0` (no upper bound) |
 
-The four lower-only fields have no upper bound because plausible values could not
+The two lower-only fields have no upper bound because plausible values could not
 be verified. These are broad "physically possible" limits, not statistical
 outlier fences.
 
+`floor_count` is dropped entirely: it is 99.7% missing and is not used as a
+model feature.
+
 ### Direction normalization
 
-Applies to both `house_direction` and `balcony_direction`.
+Applies to `house_direction`.
 
 - Null/empty -> `Không rõ`.
 - Replace commas, dashes, slashes, semicolons, en/em dashes with spaces.
@@ -206,7 +205,7 @@ Applies to both `house_direction` and `balcony_direction`.
 - Output order: horizontal (`Đông`/`Tây`) first, then vertical (`Nam`/`Bắc`).
 - If both `Đông` and `Tây`, or both `Nam` and `Bắc`, appear -> `Không rõ`.
 - Unknown tokens -> `Khác`.
-- Apply to both columns; contrasting values are replaced, not dropped.
+- Contrasting tokens are replaced with `Không rõ`, not dropped.
 
 Examples:
 
@@ -229,19 +228,20 @@ The script runs a built-in self-test of these cases before processing.
 
 ### Dates
 
-- `published_at` is parsed with `try_cast(published_at AS TIMESTAMP)`.
-- Rows with NULL or unparseable `published_at` are dropped (latest run: 0 rows).
-- Added columns: `published_year`, `published_month`, `published_day`,
-  `published_weekday` (English day name, e.g. `Wednesday`). They are populated
-  for every output row.
+- `published_at` is kept as the raw `VARCHAR` value; it is not cast or parsed.
+- No date-part columns are derived.
+- Rows with NULL/blank `published_at` are kept. Because the values are ISO-8601,
+  their lexicographic order matches timestamp order, so dedup can sort on the text.
 
 ### Duplicates
 
-- Duplicate key: 17 attributes (`name`, `description`, `property_type_name`,
-  `province_name`, `district_name`, `ward_name`, `street_name`, `project_name`,
-  `area`, `floor_count`, `frontage_width`, `house_depth`, `road_width`,
-  `bedroom_count`, `bathroom_count`, `house_direction`, `balcony_direction`).
+- Duplicate key: 10 attributes (`property_type_name`, `province_name`,
+  `district_name`, `ward_name`, `street_name`, `project_name`, `area`,
+  `bedroom_count`, `bathroom_count`, `house_direction`).
   NULLs compare equal. `price` and `published_at` are not in the key.
+- `name` and `description` are listing text, not apartment attributes, so they are
+  excluded from both the output and the key. `floor_count` is excluded because it
+  is 99.7% missing.
 - Rows that share the key are collapsed to the one with the newest
   `published_at` (ties: higher price). The count of key groups and of groups with
   conflicting prices is logged.
@@ -263,27 +263,22 @@ The script runs a built-in self-test of these cases before processing.
 ### Not done
 
 - No numeric imputation in preprocessing (models impute with `SimpleImputer`, fitted on train).
-- No sparse-column dropping (`floor_count`, `house_depth`, `road_width`,
-  `frontage_width` are kept).
+- No other sparse-column dropping (`floor_count` was removed at 99.7% missing).
 - No price cap in billions (the price/m² bound handles impossible values).
 - No filtering beyond the Hanoi apartment scope.
 
 ## Output schema
 
-All 19 source columns are retained, plus four derived date columns and the
-target (24 columns total):
+12 selected source columns plus the target (13 columns total):
 
-`name`, `description`, `property_type_name`, `province_name`, `district_name`,
-`ward_name`, `street_name`, `project_name`, `area`, `floor_count`,
-`frontage_width`, `house_depth`, `road_width`, `bedroom_count`,
-`bathroom_count`, `price`, `house_direction`, `balcony_direction`,
-`published_at`, `published_year`, `published_month`, `published_day`,
-`published_weekday`, `price_billion`.
+`property_type_name`, `province_name`, `district_name`, `ward_name`,
+`street_name`, `project_name`, `area`, `bedroom_count`,
+`bathroom_count`, `price`, `house_direction`, `published_at`, `price_billion`.
 
 - `price` is `DOUBLE` in VND; `price_billion = price / 1e9` is the model target.
-- `published_at` is a timestamp; the date-part columns are `INTEGER`/`VARCHAR`.
-- `bedroom_count`, `bathroom_count`, and `floor_count` are `INTEGER`.
-- Direction columns contain only the 8 canonical directions plus `Khác` /
+- `published_at` stays `VARCHAR` (raw ISO-8601 text) and may be NULL.
+- `bedroom_count` and `bathroom_count` are `INTEGER`.
+- `house_direction` contains only the 8 canonical directions plus `Khác` /
   `Không rõ`.
 - See the column table in `README.md` for one-line meanings.
 
@@ -306,36 +301,35 @@ scoped rows: 303,589
   removed price NULL or unparseable: 34,488
   removed price <= 0: 11,462
   removed numeric bounds: 1
-  removed published_at NULL or unparseable: 0
-  removed duplicate key (keep newest): 13,820
-  removed price/m2 outside [5, 1000]: 360
-zero-width characters removed: {'description': 7, 'project_name': 66, ...}
+  removed duplicate key (keep newest): 145,944
+  removed price/m2 outside [5, 1000]: 200
+zero-width characters removed: {'project_name': 66, ...}
 numeric violations (before bounds): {'area': 1, ...}
-key duplicate groups: 11,142 (different prices: 950)
-all consistency checks passed on 243,458 rows
-wrote ...\data\processed\vietnam_real_estates_clean.parquet (99.1 MB)
-wrote ...\data\processed\vietnam_real_estates_clean.csv (244.0 MB)
-final rows: 243,458
+key duplicate groups: 44,948 (different prices: 31,347)
+all consistency checks passed on 111,494 rows
+wrote ...\data\processed\vietnam_real_estates_clean.parquet (2.5 MB)
+wrote ...\data\processed\vietnam_real_estates_clean.csv (16.2 MB)
+final rows: 111,494
 ```
 
 ## Validation performed
 
-### Full run (303,589 scoped -> 243,458 final)
+### Full run (303,589 scoped -> 111,494 final)
 
 Checks run before writing and again on the written file; any failure raises and
 the run exits non-zero:
 
-- Reconciliation: `raw - removed = final` (303,589 - 60,131 = 243,458).
-- Column set and order match `FINAL_COLUMNS` (24 columns).
-- `bedroom_count`, `bathroom_count`, `floor_count` are `INTEGER`.
+- Reconciliation: `raw - removed = final` (303,589 - 192,095 = 111,494).
+- Column set and order match `FINAL_COLUMNS` (13 columns).
+- `bedroom_count` and `bathroom_count` are `INTEGER`.
 - `price > 0` and `price_billion = price / 1e9`.
 - No numeric value outside `NUMERIC_BOUNDS` (NULL allowed).
-- Both direction columns are in the canonical set (no NULLs).
-- `published_at` is non-null on every row.
-- No duplicate 17-attribute keys remain.
+- `house_direction` is in the canonical set (no NULLs).
+- `published_at` is raw text and may be NULL.
+- No duplicate 10-attribute keys remain.
 - No control characters in the text fields.
 - Price/m² is inside `[5, 1000]` for every row.
-- Parquet and CSV row counts match the written Parquet (243,458).
+- Parquet and CSV row counts match the written Parquet (111,494).
 
 ## Memory / OOM notes
 

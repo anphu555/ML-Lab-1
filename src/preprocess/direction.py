@@ -1,4 +1,4 @@
-"""Direction normalization (Vietnamese house/balcony direction strings)."""
+"""Direction normalization (Vietnamese house direction strings)."""
 import re
 import unicodedata
 
@@ -27,7 +27,7 @@ DIRECTION_CASES = {
 
 
 def normalize_direction(value) -> str:
-    """Normalize a Vietnamese house/balcony direction to a canonical value.
+    """Normalize a Vietnamese house direction to a canonical value.
 
     Returns "Không rõ" when the value is empty or contains contrasting directions
     (both Đông and Tây, or both Nam and Bắc). Returns "Khác" for any token that
