@@ -1,6 +1,6 @@
 import duckdb
 
-from src.preprocess.text import text_expr
+from data.preprocess.text import text_expr
 
 
 def _norm(value):

@@ -1,6 +1,6 @@
 import pytest
 
-from src.preprocess.direction import DIRECTION_CASES, normalize_direction, self_test
+from data.preprocess.direction import DIRECTION_CASES, normalize_direction, self_test
 
 
 @pytest.mark.parametrize("raw, expected", list(DIRECTION_CASES.items()))

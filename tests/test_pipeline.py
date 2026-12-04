@@ -1,7 +1,7 @@
 import duckdb
 
 from factories import raw_frame
-from src.preprocess import pipeline
+from data.preprocess import pipeline
 
 
 def test_raw_path_is_per_output_name(tmp_path):
