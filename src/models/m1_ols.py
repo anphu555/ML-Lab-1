@@ -6,6 +6,7 @@ unfitted sklearn estimator that takes the raw feature DataFrame from
 src.data.load_split() and predicts price in tỷ VND.
 """
 from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
@@ -13,12 +14,16 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from src.data import BINARY, CATEGORICAL, NUMERIC
 
 NAME = "M1 OLS baseline"
-DESCRIPTION = "Plain linear regression on all features: scaled numerics + one-hot categoricals."
+DESCRIPTION = "Plain linear regression: median-imputed, scaled numerics, one-hot categoricals, has_project."
 
 
 def preprocessor() -> ColumnTransformer:
     return ColumnTransformer([
-        ("num", StandardScaler(), NUMERIC),
+        # Imputer is fitted on the training split only (inside the pipeline).
+        ("num", Pipeline([
+            ("impute", SimpleImputer(strategy="median")),
+            ("scale", StandardScaler()),
+        ]), NUMERIC),
         # drop="first" avoids the dummy-variable trap so coefficients are interpretable
         ("cat", OneHotEncoder(drop="first", handle_unknown="ignore"), CATEGORICAL),
         ("bin", "passthrough", BINARY),
