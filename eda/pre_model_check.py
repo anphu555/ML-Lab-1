@@ -10,7 +10,7 @@ vào trong file `.ipynb`.
 
 Cách chạy:
     python eda/pre_model_check.py
-    python eda/pre_model_check.py --data dataset/processed/vietnam_real_estates_clean.parquet
+    python eda/pre_model_check.py --data dataset/processed/vietnam_real_estates_clean.csv
     python eda/pre_model_check.py --save-outputs
 """
 from __future__ import annotations
@@ -29,7 +29,7 @@ import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_NB = ROOT / "eda" / "02_pre_model_check.ipynb"
-DEFAULT_DATA = ROOT / "dataset" / "processed" / "vietnam_real_estates_clean.parquet"
+DEFAULT_DATA = ROOT / "dataset" / "processed" / "vietnam_real_estates_clean.csv"
 OUT_DIR = ROOT / "eda" / "output"
 
 

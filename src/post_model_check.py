@@ -1,7 +1,7 @@
 """Kiểm định mô hình SAU KHI huấn luyện Linear Regression (đọc từ Parquet/CSV).
 
 Nguồn dữ liệu mặc định:
-    dataset/processed/vietnam_real_estates_clean.parquet
+    dataset/processed/vietnam_real_estates_clean.csv
 
 Chức năng:
     1. Đọc trực tiếp file dữ liệu, tự tạo cột `has_project`, parse `published_at` và chia
@@ -18,7 +18,7 @@ Chức năng:
 
 Cách chạy:
     python -m src.post_model_check --model m1_ols
-    python -m src.post_model_check --model all --data dataset/processed/vietnam_real_estates_clean.parquet
+    python -m src.post_model_check --model all --data dataset/processed/vietnam_real_estates_clean.csv
     python -m src.post_model_check --model m2_log_target --refit
 """
 from __future__ import annotations
@@ -53,7 +53,7 @@ from statsmodels.stats.stattools import durbin_watson
 # ==============================================================================
 # CẤU HÌNH ĐƯỜNG DẪN VÀ DANH SÁCH BIẾN
 # ==============================================================================
-DEFAULT_DATA = ROOT / "dataset" / "processed" / "vietnam_real_estates_clean.parquet"
+DEFAULT_DATA = ROOT / "dataset" / "processed" / "vietnam_real_estates_clean.csv"
 FIG_DIR = ROOT / "eda" / "output" / "figures" / "post_model"
 MODEL_DIR = ROOT / "src" / "weights"
 OUT_DIR = ROOT / "eda" / "output"

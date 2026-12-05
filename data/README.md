@@ -1,36 +1,31 @@
 # `data/` — Dataset Fetching, Preprocessing & Loading
 
-This package handles fetching raw Hanoi apartment listings from Hugging Face (`tinixai/vietnam-real-estates`), cleaning and validating them offline with DuckDB, and providing the shared 80/20 train/test split for all models.
+Thư mục này được tối giản còn đúng **4 file code** với vai trò tách bạch:
 
-All generated data artifacts are stored under the gitignored `dataset/` directory (`dataset/raw/`, `dataset/processed/`, `dataset/.duckdb_tmp/`).
+- **DuckDB** chỉ dùng duy nhất ở `download_raw.py` để truy vấn remote Parquet shards từ Hugging Face và xuất thẳng ra file RAW CSV.
+- **Thuần `pandas` + `CSV`** cho toàn bộ bước làm sạch (`preprocess.py`) và tải dữ liệu huấn luyện (`loader.py`).
 
 ## Contents
 
 | Path | Role |
 | --- | --- |
-| `download_raw.py` | Network step: queries the 10 remote parquet shards (`province_name = 'Hà Nội'`, `property_type_name = 'Căn hộ chung cư'`), caches `dataset/raw/<name>_raw.parquet`, and extracts `dataset/raw/<name>_raw.csv`. Supports `--force`, `--shard`, `--limit`, `--name`, `--raw-dir`, `--temp-dir`, `--memory-limit`, `--threads`, and optional `HF_TOKEN`. |
-| `preprocess_full.py` | Offline step: cleans the cached raw parquet and writes `dataset/processed/<name>.parquet` and `.csv` (requires `download_raw.py` first). |
-| `loader.py` | Reads `dataset/processed/vietnam_real_estates_clean.parquet`, derives `has_project`, exposes `NUMERIC`, `CATEGORICAL`, `BINARY`, `FEATURES`, `TARGET`, `DIRECTIONS`, and provides `load_clean()` and `load_split()` (80/20 split, `seed=42`). |
-| `preprocess/` | Core DuckDB cleaning pipeline: `config.py`, `duck.py`, `direction.py`, `text.py`, `cleaning.py`, `checks.py`, `pipeline.py`. |
+| `utils.py` | Hằng số dùng chung (`NUMERIC_BOUNDS`, `PRICE_PER_M2_BOUNDS`, `DUP_KEY`, `FINAL_COLUMNS`, ...) và hàm chuẩn hóa thuần Python `normalize_text()`, `normalize_direction()`, `self_test()`. |
+| `download_raw.py` | Bước mạng (duy nhất dùng DuckDB `httpfs`): lọc phạm vi `Hà Nội` + `Căn hộ chung cư` từ 10 shard Parquet trên Hugging Face và xuất thẳng ra `dataset/raw/<name>_raw.csv`. |
+| `preprocess.py` | Bước làm sạch offline (thuần `pandas`, không DuckDB): đọc 12 cột cần thiết từ `dataset/raw/<name>_raw.csv`, chạy 7 bước làm sạch tuần tự + kiểm định nhất quán, xuất `dataset/processed/<name>.csv`. |
+| `loader.py` | Đọc trực tiếp `dataset/processed/vietnam_real_estates_clean.csv`, tạo cột `has_project`, chia cố định 80/20 (`seed=42`) qua `load_clean()` và `load_split()`. |
 
 ## Quick Start
 
-Run commands from the repository root:
-
 ```bash
-# 1. Inspect the processed dataset and shared train/test split
+# 1. Tải dữ liệu thô từ Hugging Face -> dataset/raw/vietnam_real_estates_clean_raw.csv
+python data/download_raw.py           # dùng --force để ghi đè file raw CSV có sẵn
+
+# 2. Làm sạch offline bằng pandas -> dataset/processed/vietnam_real_estates_clean.csv
+python data/preprocess.py
+
+# 3. Kiểm tra bảng dữ liệu sạch và kích thước Train/Test
 python -m data.loader
 
-# 2. Rebuild the processed parquet from Hugging Face (optional if already present locally)
-python data/download_raw.py           # network step (use --force to overwrite cache)
-python data/preprocess_full.py        # offline cleaning -> dataset/processed/
-
-# 3. Smoke test on a small subset (separate raw cache and output folder)
-python data/download_raw.py --shard 0 --limit 20000 --name sample_clean
-python data/preprocess_full.py --name sample_clean --out-dir dataset/processed/_smoke
-
-# 4. Run preprocessing unit tests
+# 4. Chạy toàn bộ unit test
 python -m pytest
 ```
-
-For detailed cleaning bounds, duplicate keys, consistency checks, and CLI flags, see [docs/PREPROCESSING.md](../docs/PREPROCESSING.md).
