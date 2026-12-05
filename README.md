@@ -1,6 +1,6 @@
 # Lab 01 — Hanoi Apartment Price Prediction with Linear Regression
 
-Predict the asking price (billion VND / `tỷ VND`) of Hanoi apartments for sale from floor area, bedrooms, bathrooms, district, house direction, and whether the listing belongs to a named project.
+Predict the asking price (billion VND / `tỷ VND`) of Hanoi apartments for sale from floor area, bedrooms, bathrooms, district, and whether the listing belongs to a named project.
 
 ---
 
@@ -67,7 +67,8 @@ Cleaning steps applied in order by [data/preprocess.py](data/preprocess.py) (see
 4. Filter unit price `price / area / 1e6 ∈ [5, 1000]` million VND/m² (before deduplication so price typos never overwrite valid older listings).
 5. Canonicalize `house_direction` into 10 standard labels (`8` compass directions + `Không rõ` + `Khác`).
 6. Deduplicate on the 8-attribute apartment key (case-insensitive on text fields), keeping the newest `published_at` (tie-break: higher price).
-7. Cast room counts to nullable integer (`Int64`), compute `price_billion = price / 1e9`, run full consistency checks, and write the processed CSV.
+7. **[EDA 1]** Cast room counts to nullable integer (`Int64`) and compute `price_billion = price / 1e9`.
+8. **[EDA 2]** Derive `has_project` from `project_name`, drop non-modeled columns (`ward_name`, `street_name`, `project_name`, `house_direction`, `published_at`, and duplicate `price`), run consistency checks, and write the 6-column processed CSV.
 
 Smoke test on a small subset (uses a separate `--name` and output folder):
 
@@ -78,25 +79,20 @@ python data/preprocess.py --name sample_clean --out-dir dataset/processed/_smoke
 
 ### Dataset Schema (Processed CSV)
 
-One row per cleaned Hanoi apartment listing (11 columns; `property_type_name` and `province_name` are dropped during preprocessing because they are constant across the Hanoi apartment scope):
+One row per cleaned Hanoi apartment listing (**6 columns** after EDA 1 cleaning and EDA 2 pruning; `ward_name`, `street_name`, `project_name`, and `house_direction` are still retained through step 6 for accurate deduplication before export):
 
 | Column | Type | Description |
 | --- | --- | --- |
 | `district_name` | string | District in Hanoi |
-| `ward_name` | string | Ward (may be empty) |
-| `street_name` | string | Street (may be empty) |
-| `project_name` | string | Building/project name; empty when unnamed |
+| `has_project` | int64 | Binary flag (`1` if listing has a named project, `0` otherwise) |
 | `area` | float | Floor area in m² (`[15, 500]`) |
 | `bedroom_count` | Int64 | Number of bedrooms (`[1, 10]`, nullable) |
 | `bathroom_count` | Int64 | Number of bathrooms (`[1, 10]`, nullable) |
-| `price` | float | Asking price in VND (`> 0`) |
-| `house_direction` | string | Canonical facing direction (`8` directions + `Khác` / `Không rõ`) |
-| `published_at` | string | Raw ISO-8601 listing timestamp |
 | `price_billion` | float | **Modeling target:** `price / 1e9` in billion VND (`tỷ VND`) |
 
 **Shared modeling contract ([data/loader.py](data/loader.py)):**
-- Reads `dataset/processed/vietnam_real_estates_clean.csv` directly and derives `has_project = project_name.notna().astype(int)`.
-- Exposes the single shared **80/20 train/test split (`seed = 42`)** on 6 input features (`area`, `bedroom_count`, `bathroom_count`, `district_name`, `house_direction`, `has_project`) and target `price_billion`.
+- Reads `dataset/processed/vietnam_real_estates_clean.csv` directly (keeps backward compatibility if an older CSV still contains `project_name`).
+- Exposes the single shared **80/20 train/test split (`seed = 42`)** on 5 input features (`area`, `bedroom_count`, `bathroom_count`, `district_name`, `has_project`) and target `price_billion`.
 
 ---
 

@@ -66,7 +66,6 @@ MODEL_FEATURES = [
     "bedroom_count",
     "bathroom_count",
     "district_name",
-    "house_direction",
     "has_project",
 ]
 ALL_MODEL_MODULES = ["m1_ols", "m2_log_target", "m3_poly", "m4_ridge", "m5_lasso"]
@@ -88,10 +87,12 @@ def load_split_from_data(data_path: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
         df = pd.read_parquet(data_path)
     else:
         df = pd.read_csv(data_path, low_memory=False)
-    df["published_at"] = pd.to_datetime(df["published_at"], format="mixed", errors="coerce")
-    if TARGET not in df.columns:
+    if "published_at" in df.columns:
+        df["published_at"] = pd.to_datetime(df["published_at"], format="mixed", errors="coerce")
+    if TARGET not in df.columns and "price" in df.columns:
         df[TARGET] = df["price"] / 1e9
-    df["has_project"] = df["project_name"].notna().astype(int)
+    if "has_project" not in df.columns and "project_name" in df.columns:
+        df["has_project"] = df["project_name"].notna().astype(int)
 
     train_idx, test_idx = train_test_split(df.index, test_size=TEST_SIZE, random_state=SEED)
     df_train = df.loc[train_idx].copy()
@@ -269,40 +270,54 @@ def diagnose_model(
         "resid_iqr_max_over_min_across_fitted_deciles": round(float(dec_iqr.max() / dec_iqr.min()), 2),
     }
 
-    # 5. Giả định GM #3: Độc lập giữa các sai số (Durbin-Watson sau khi sắp theo ngày đăng)
-    valid_time = df_train["published_at"].notna().to_numpy()
-    ts_valid = df_train.loc[valid_time, "published_at"]
-    resid_valid = resid[valid_time]
-    time_order = np.argsort(ts_valid.to_numpy())
-    dw_time = float(durbin_watson(resid_valid[time_order]))
-    months_arr = ts_valid.dt.to_period("M").astype(str).to_numpy()
-    monthly_resid = (
-        pd.DataFrame({"month": months_arr, "resid": resid_valid})
-        .groupby("month")["resid"]
-        .agg(["count", "mean", "median", "std"])
-        .sort_index()
-    )
-    autocorr = {
-        "durbin_watson_time_ordered": round(dw_time, 4),
-        "monthly_mean_resid_min": round(float(monthly_resid["mean"].min()), 4),
-        "monthly_mean_resid_max": round(float(monthly_resid["mean"].max()), 4),
-        "monthly_resid": [
-            {"month": str(idx), **{k: round(float(v), 4) for k, v in row.items()}}
-            for idx, row in monthly_resid.iterrows()
-        ],
-    }
+    # 5. Giả định GM #3: Độc lập giữa các sai số (Durbin-Watson theo thời gian nếu còn `published_at`)
+    has_time = "published_at" in df_train.columns and df_train["published_at"].notna().any()
+    if has_time:
+        valid_time = df_train["published_at"].notna().to_numpy()
+        ts_valid = df_train.loc[valid_time, "published_at"]
+        resid_valid = resid[valid_time]
+        time_order = np.argsort(ts_valid.to_numpy())
+        dw_time = float(durbin_watson(resid_valid[time_order]))
+        months_arr = ts_valid.dt.to_period("M").astype(str).to_numpy()
+        monthly_resid = (
+            pd.DataFrame({"month": months_arr, "resid": resid_valid})
+            .groupby("month")["resid"]
+            .agg(["count", "mean", "median", "std"])
+            .sort_index()
+        )
+        autocorr = {
+            "durbin_watson_time_ordered": round(dw_time, 4),
+            "monthly_mean_resid_min": round(float(monthly_resid["mean"].min()), 4),
+            "monthly_mean_resid_max": round(float(monthly_resid["mean"].max()), 4),
+            "monthly_resid": [
+                {"month": str(idx), **{k: round(float(v), 4) for k, v in row.items()}}
+                for idx, row in monthly_resid.iterrows()
+            ],
+        }
+    else:
+        dw_time = float(durbin_watson(resid))
+        monthly_resid = pd.DataFrame()
+        autocorr = {
+            "durbin_watson_time_ordered": round(dw_time, 4),
+            "monthly_mean_resid_min": None,
+            "monthly_mean_resid_max": None,
+            "monthly_resid": [],
+        }
 
     # 6. Giả định GM #4: Không có tương quan giữa biến đầu vào X và sai số
-    start_date = df_train["published_at"].min()
-    days_since_start = (df_train["published_at"] - start_date).dt.total_seconds() / 86400.0
-    gm4_corrs = {}
-    for col, s in [
+    gm4_items = [
         ("area", df_train["area"]),
         ("bedroom_count", df_train["bedroom_count"]),
         ("bathroom_count", df_train["bathroom_count"]),
         ("has_project", df_train["has_project"]),
-        ("days_since_start", days_since_start),
-    ]:
+    ]
+    if has_time:
+        start_date = df_train["published_at"].min()
+        gm4_items.append(
+            ("days_since_start", (df_train["published_at"] - start_date).dt.total_seconds() / 86400.0)
+        )
+    gm4_corrs = {}
+    for col, s in gm4_items:
         valid = s.notna().to_numpy()
         gm4_corrs[col] = {
             "pearson": round(float(np.corrcoef(s.to_numpy()[valid], resid[valid])[0, 1]), 5),
@@ -348,7 +363,10 @@ def diagnose_model(
             row = df_train.iloc[pos]
             proj_or_ward = (
                 row["project_name"] if pd.notna(row.get("project_name"))
-                else (row["ward_name"] if pd.notna(row.get("ward_name")) else "-")
+                else (
+                    row["ward_name"] if pd.notna(row.get("ward_name"))
+                    else ("Có dự án" if row.get("has_project") == 1 else "Không dự án")
+                )
             )
             top_influential.append({
                 "district_name": str(row["district_name"]),
@@ -498,13 +516,21 @@ def diagnose_model(
     axes[1].set_xlabel(f"Phần dư ({scale_name})")
     axes[1].set_ylabel("")
 
-    axes[2].plot(monthly_resid.index, monthly_resid["mean"], marker="o", lw=2.2, color="crimson", label="Mean phần dư")
-    axes[2].plot(monthly_resid.index, monthly_resid["median"], marker="s", lw=1.8, color="#4C72B0", label="Median phần dư")
-    axes[2].axhline(0.0, color="black", ls="--", lw=1.0)
-    axes[2].tick_params(axis="x", rotation=40)
-    axes[2].set_title(f"Trôi phần dư theo thời gian\nDurbin–Watson = {dw_time:.3f}")
-    axes[2].set_ylabel(f"Phần dư ({scale_name})")
-    axes[2].legend(fontsize=8)
+    if not monthly_resid.empty:
+        axes[2].plot(monthly_resid.index, monthly_resid["mean"], marker="o", lw=2.2, color="crimson", label="Mean phần dư")
+        axes[2].plot(monthly_resid.index, monthly_resid["median"], marker="s", lw=1.8, color="#4C72B0", label="Median phần dư")
+        axes[2].axhline(0.0, color="black", ls="--", lw=1.0)
+        axes[2].tick_params(axis="x", rotation=40)
+        axes[2].set_title(f"Trôi phần dư theo thời gian\nDurbin–Watson = {dw_time:.3f}")
+        axes[2].set_ylabel(f"Phần dư ({scale_name})")
+        axes[2].legend(fontsize=8)
+    else:
+        tmp_hp = pd.DataFrame({"has_project": df_train["has_project"].astype(str).to_numpy(), "resid": resid})
+        sns.boxplot(data=tmp_hp, x="has_project", y="resid", order=["0", "1"], showfliers=False, ax=axes[2], color="#8172B2")
+        axes[2].axhline(0.0, color="crimson", ls="--", lw=1.2)
+        axes[2].set_title(f"Phần dư theo has_project\nDurbin–Watson = {dw_time:.3f}")
+        axes[2].set_xlabel("has_project (0 = Không, 1 = Có)")
+        axes[2].set_ylabel(f"Phần dư ({scale_name})")
 
     plt.tight_layout()
     feat_fig = save_figure(fig, f"{mod_name}_resid_vs_features.png")
@@ -567,8 +593,16 @@ def write_post_report(res: dict, out_path: Path) -> None:
         "| Giả định | Chỉ số kiểm định | Kết quả |",
         "|---|---|---|",
         f"| **GM #2: Phương sai đồng nhất** | Tỷ lệ `std(e)` qua 10 deciles Fitted; Breusch–Pagan | **{gm2['resid_std_max_over_min_across_fitted_deciles']}x** (IQR: {gm2['resid_iqr_max_over_min_across_fitted_deciles']}x); BP LM={gm2.get('breusch_pagan_lm', 'N/A')} (p={gm2.get('breusch_pagan_lm_p', 0):.2e}) |",
-        f"| **GM #3: Độc lập / Thời gian** | Durbin–Watson (sắp theo `published_at`); Biên độ mean resid tháng | DW = **{gm3['durbin_watson_time_ordered']:.4f}**; mean tháng ∈ `[{gm3['monthly_mean_resid_min']:+.3f}, {gm3['monthly_mean_resid_max']:+.3f}]` |",
-        f"| **GM #4: $Cov(x_j, \\epsilon)=0$** | Spearman(area, e) / Spearman(days, e) | area: `{res['feature_resid_corr_gm4']['area']['spearman']:+.4f}`, time: `{res['feature_resid_corr_gm4']['days_since_start']['spearman']:+.4f}` |",
+        (
+            f"| **GM #3: Độc lập / Thời gian** | Durbin–Watson (sắp theo `published_at`); Biên độ mean resid tháng | DW = **{gm3['durbin_watson_time_ordered']:.4f}**; mean tháng ∈ `[{gm3['monthly_mean_resid_min']:+.3f}, {gm3['monthly_mean_resid_max']:+.3f}]` |"
+            if gm3["monthly_mean_resid_min"] is not None
+            else f"| **GM #3: Độc lập** | Durbin–Watson (theo thứ tự dòng; `published_at` đã bỏ ở EDA 2) | DW = **{gm3['durbin_watson_time_ordered']:.4f}** |"
+        ),
+        (
+            f"| **GM #4: $Cov(x_j, \\epsilon)=0$** | Spearman(area, e) / Spearman(days, e) | area: `{res['feature_resid_corr_gm4']['area']['spearman']:+.4f}`, time: `{res['feature_resid_corr_gm4']['days_since_start']['spearman']:+.4f}` |"
+            if "days_since_start" in res["feature_resid_corr_gm4"]
+            else f"| **GM #4: $Cov(x_j, \\epsilon)=0$** | Spearman(area, e) / Spearman(has_project, e) | area: `{res['feature_resid_corr_gm4']['area']['spearman']:+.4f}`, has_project: `{res['feature_resid_corr_gm4']['has_project']['spearman']:+.4f}` |"
+        ),
         f"| **GM #5: Phần dư chuẩn** | Skewness, Excess Kurtosis, Jarque–Bera, % $\\|z\\| > 3$ | skew=**{gm5['resid_skew']:.3f}**, kurt=**{gm5['resid_excess_kurtosis']:.2f}**, JB p={gm5['jarque_bera_p']:.2e}, `|z|>3`: **{gm5['pct_abs_z_gt_3']}%** |\n",
     ]
 

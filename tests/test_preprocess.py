@@ -23,6 +23,7 @@ def test_price_null_unparseable_and_nonpositive_removed():
     assert rep["removed"]["price <= 0"] == 2
     assert rep["info"]["price_non_empty_unparseable"] == 1
     assert len(df) == 1
+    assert list(df.columns) == FINAL_COLUMNS
     validate_clean(df, rep["raw_rows"], rep["removed"])
 
 
@@ -50,11 +51,12 @@ def test_ppm2_bounds_run_before_dedup_and_preserve_valid_older_listing():
     assert rep["removed"]["price/m2 outside [5, 1000]"] == 2
     assert rep["removed"]["duplicate key (keep newest)"] == 0
     assert len(df) == 1
-    assert df.loc[0, "price"] == 3_500_000_000.0
+    assert df.loc[0, "price_billion"] == pytest.approx(3.5)
+    assert "price" not in df.columns
     validate_clean(df, rep["raw_rows"], rep["removed"])
 
 
-def test_direction_canonicalized_before_case_insensitive_dedup():
+def test_direction_canonicalized_before_case_insensitive_dedup_and_eda2_columns_dropped():
     older = {
         "project_name": "Vinhomes Ocean Park",
         "house_direction": "Tây - Nam",
@@ -70,20 +72,20 @@ def test_direction_canonicalized_before_case_insensitive_dedup():
     df, rep = _clean([older, newer])
     assert rep["removed"]["duplicate key (keep newest)"] == 1
     assert len(df) == 1
-    assert df.loc[0, "house_direction"] == "Tây Nam"
-    assert df.loc[0, "project_name"] == "VINHOMES OCEAN PARK"
+    assert df.loc[0, "has_project"] == 1
     assert df.loc[0, "price_billion"] == pytest.approx(3.8)
+    for dropped in ("ward_name", "street_name", "project_name", "house_direction", "published_at", "price"):
+        assert dropped not in df.columns
     validate_clean(df, rep["raw_rows"], rep["removed"])
 
 
-def test_published_at_kept_verbatim_and_non_integer_count_fails():
+def test_unparseable_published_at_handled_and_non_integer_count_fails():
     df, rep = _clean([
-        {"district_name": "A", "published_at": "not a date"},
-        {"district_name": "B", "published_at": None},
+        {"district_name": "A", "project_name": "Mipec", "published_at": "not a date"},
+        {"district_name": "B", "project_name": None, "published_at": None},
     ])
-    assert set(df["published_at"].dropna()) == {"not a date"}
-    assert int(df["published_at"].isna().sum()) == 1
     assert str(df["bedroom_count"].dtype) == "Int64"
+    assert sorted(df["has_project"].tolist()) == [0, 1]
     validate_clean(df, rep["raw_rows"], rep["removed"])
 
     with pytest.raises(AssertionError, match="non-integer"):
@@ -94,15 +96,20 @@ def test_validate_clean_catches_bad_rows():
     df, rep = _clean([{}, {"district_name": "Hoàn Kiếm", "area": 80.0}])
     validate_clean(df, rep["raw_rows"], rep["removed"])
 
-    bad_price = df.copy()
-    bad_price.loc[0, "price_billion"] = 999.0
+    zero_price = df.copy()
+    zero_price.loc[0, "price_billion"] = 0.0
     with pytest.raises(AssertionError, match="price_billion"):
-        validate_clean(bad_price, rep["raw_rows"], rep["removed"])
+        validate_clean(zero_price, rep["raw_rows"], rep["removed"])
 
-    bad_dir = df.copy()
-    bad_dir.loc[0, "house_direction"] = "Phòng khách"
-    with pytest.raises(AssertionError, match="house_direction"):
-        validate_clean(bad_dir, rep["raw_rows"], rep["removed"])
+    bad_ppm2 = df.copy()
+    bad_ppm2.loc[0, "price_billion"] = 999.0
+    with pytest.raises(AssertionError, match="price/m2"):
+        validate_clean(bad_ppm2, rep["raw_rows"], rep["removed"])
+
+    bad_hp = df.copy()
+    bad_hp.loc[0, "has_project"] = 2
+    with pytest.raises(AssertionError, match="has_project"):
+        validate_clean(bad_hp, rep["raw_rows"], rep["removed"])
 
     with pytest.raises(AssertionError, match="mismatch"):
         validate_clean(df, rep["raw_rows"] + 1, rep["removed"])
@@ -125,10 +132,12 @@ def test_run_preprocess_csv_to_csv_and_loader_reads_it(tmp_path, monkeypatch):
 
     written = pd.read_csv(out_csv)
     assert list(written.columns) == FINAL_COLUMNS
-    assert "property_type_name" not in written.columns
-    assert "province_name" not in written.columns
+    for dropped in ("property_type_name", "province_name", "ward_name", "street_name", "project_name", "house_direction", "published_at", "price"):
+        assert dropped not in written.columns
 
     monkeypatch.setattr(loader, "CLEAN", out_csv)
     loaded = loader.load_clean()
     assert len(loaded) == 2
+    assert "house_direction" not in loader.FEATURES
+    assert len(loader.FEATURES) == 5
     assert sorted(loaded["has_project"].tolist()) == [0, 1]

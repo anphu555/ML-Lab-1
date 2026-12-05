@@ -85,21 +85,18 @@ DUP_KEY = [
     "house_direction",
 ]
 
-# Thứ tự 10 cột nguồn giữ lại ở file sạch đầu ra (đã loại 2 cột hằng số `property_type_name`, `province_name`).
-OUTPUT_COLUMNS = [
+# 6 cột đầu ra cuối cùng sau EDA 2:
+# - Vẫn dùng đủ 10 cột RAW_USECOLS và 8 thuộc tính DUP_KEY trong lúc làm sạch/khử trùng lặp (EDA 1).
+# - Bổ sung EDA 2: tạo `has_project` từ `project_name`, rồi bỏ `ward_name`, `street_name`,
+#   `project_name`, `house_direction`, `published_at` và cột trùng `price` khỏi CSV sạch.
+FINAL_COLUMNS = [
     "district_name",
-    "ward_name",
-    "street_name",
-    "project_name",
+    "has_project",
     "area",
     "bedroom_count",
     "bathroom_count",
-    "price",
-    "house_direction",
-    "published_at",
+    "price_billion",
 ]
-# Bổ sung biến mục tiêu `price_billion = price / 1e9` (đơn vị: tỷ VND) ở cột cuối (tổng 11 cột).
-FINAL_COLUMNS = OUTPUT_COLUMNS + ["price_billion"]
 
 # ── Biểu thức chuẩn hóa văn bản ───────────────────────────────────────────────
 # Ký tự vô hình (Zero-Width Space/Joiner, Word Joiner, BOM) thường lẫn trong tin rao copy/paste.
