@@ -1,9 +1,10 @@
 """Tiền xử lý dữ liệu chung cư Hà Nội bằng thuần pandas (RAW CSV -> CLEAN CSV).
 
-Không phụ thuộc DuckDB hay Parquet: chỉ đọc đúng 12 cột cần dùng từ file
-`dataset/raw/<name>_raw.csv` (bỏ qua 2 cột văn bản lớn `name`, `description` ngay
-từ lúc đọc để tiết kiệm RAM), chạy 7 bước làm sạch tuần tự theo quy luật từ EDA
-(`eda/eda.ipynb`), kiểm định nhất quán và xuất ra `dataset/processed/<name>.csv`.
+Không phụ thuộc DuckDB hay Parquet: chỉ đọc đúng 10 cột cần dùng từ file
+`dataset/raw/<name>_raw.csv` (bỏ qua 2 cột văn bản lớn `name`/`description`,
+4 cột rỗng >99.8%, `balcony_direction` và 2 cột hằng số `property_type_name`/`province_name`
+ngay từ lúc đọc), chạy 7 bước làm sạch tuần tự theo quy luật từ EDA (`eda/eda.ipynb`),
+kiểm định nhất quán và xuất ra `dataset/processed/<name>.csv` (11 cột gồm `price_billion`).
 
 Thứ tự 7 bước làm sạch:
   1. Chuẩn hóa text (Unicode NFC, khoảng trắng, xóa ký tự ẩn zero-width/BOM).
@@ -14,7 +15,7 @@ Thứ tự 7 bước làm sạch:
      chọn nhầm tin mới gõ sai giá rồi xóa mất cả căn hộ).
   5. Chuẩn hóa `house_direction` về 10 nhãn chuẩn (TRƯỚC dedup để gộp các biến thể
      như 'Tây - Nam' và 'Tây Nam' về chung 1 khóa).
-  6. Khử trùng lặp theo 10 thuộc tính căn hộ (`DUP_KEY`, không phân biệt hoa/thường
+  6. Khử trùng lặp theo 8 thuộc tính căn hộ (`DUP_KEY`, không phân biệt hoa/thường
      trên cột text), giữ tin mới nhất theo `published_at` (hòa thì lấy giá cao hơn).
   7. Kiểm tra tính nguyên, ép kiểu nullable `Int64` cho số phòng và tạo target `price_billion`.
 
@@ -72,7 +73,7 @@ def _map_unique(series: pd.Series, fn) -> pd.Series:
 
 
 def _dup_key_frame(df: pd.DataFrame) -> pd.DataFrame:
-    """Tạo DataFrame khóa trùng lặp (10 cột) với các cột text chuyển sang chữ thường (`lower`).
+    """Tạo DataFrame khóa trùng lặp (8 cột) với các cột text chuyển sang chữ thường (`lower`).
 
     Giúp 'Vinhomes Ocean Park' và 'VINHOMES OCEAN PARK' gom chung 1 căn hộ mà vẫn
     giữ nguyên chữ hoa/thường gốc trên bảng dữ liệu chính `df`.
@@ -88,13 +89,14 @@ def _dup_key_frame(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def clean_dataframe(raw_df: pd.DataFrame, log=print) -> tuple[pd.DataFrame, dict]:
-    """Chạy tuần tự 7 bước làm sạch trên DataFrame thô và trả về `(clean_df, report)`."""
+    """Chạy tuần tự 7 bước làm sạch trên DataFrame thô và trả về `(clean_df, report)`. Luật lấy từ EDA raw"""
     raw_rows = len(raw_df)
     removed: dict[str, int] = {}  # Lưu số dòng bị loại ở từng bước để đối soát tổng
     info: dict[str, object] = {}  # Lưu các thống kê phụ phục vụ báo cáo
 
     # ── Bước 1: Chọn cột hợp lệ & chuẩn hóa text (không xóa dòng) ─────────────
-    # Chỉ lấy đúng 12 cột trong RAW_USECOLS (loại 4 cột rỗng >99.8%, name, description, balcony_direction).
+    # Chỉ lấy đúng 10 cột trong RAW_USECOLS (loại 4 cột rỗng >99.8% (floor_count, frontage_width, house_depth, road_width),
+    # 2 cột hằng số (property_type_name, province_name), name, description, balcony_direction).
     df = raw_df[RAW_USECOLS].copy()
     zero_width_counts: dict[str, int] = {}
     for col in TEXT_FIELDS:
@@ -158,7 +160,7 @@ def clean_dataframe(raw_df: pd.DataFrame, log=print) -> tuple[pd.DataFrame, dict
     # Chạy TRƯỚC dedup để các biến thể như 'Tây - Nam' và 'Tây Nam' gom về chung 1 khóa.
     df["house_direction"] = _map_unique(df["house_direction"], normalize_direction).fillna(UNKNOWN_DIRECTION)
 
-    # ── Bước 6: Khử trùng lặp theo 10 thuộc tính căn hộ (không phân biệt hoa/thường)
+    # ── Bước 6: Khử trùng lặp theo 8 thuộc tính căn hộ (không phân biệt hoa/thường)
     # Giữ tin đăng mới nhất theo chuỗi ISO-8601 `published_at` (NULL xếp cuối), hòa thì lấy `price` cao hơn.
     n_before = len(df)
     key_df = _dup_key_frame(df)
@@ -223,7 +225,7 @@ def validate_clean(df: pd.DataFrame, raw_rows: int, removed: dict[str, int]) -> 
             f"= {expected_rows}, final {len(df)}"
         )
 
-    # 2. Kiểm tra đúng danh sách và thứ tự 13 cột đầu ra.
+    # 2. Kiểm tra đúng danh sách và thứ tự 11 cột đầu ra.
     if list(df.columns) != FINAL_COLUMNS:
         raise AssertionError(f"[check failed] columns differ: got {list(df.columns)}, expected {FINAL_COLUMNS}")
 
@@ -251,9 +253,9 @@ def validate_clean(df: pd.DataFrame, raw_rows: int, removed: dict[str, int]) -> 
     if df["house_direction"].isna().any() or not set(df["house_direction"].unique()).issubset(allowed):
         raise AssertionError("[check failed] house_direction contains values outside canonical set")
 
-    # 6. Kiểm tra không còn dòng trùng lặp trên khóa 10 thuộc tính (không phân biệt hoa/thường).
+    # 6. Kiểm tra không còn dòng trùng lặp trên khóa 8 thuộc tính (không phân biệt hoa/thường).
     if _dup_key_frame(df).duplicated().any():
-        raise AssertionError("[check failed] duplicate groups remain on 10-attribute key")
+        raise AssertionError("[check failed] duplicate groups remain on 8-attribute key")
 
     # 7. Kiểm tra không còn ký tự điều khiển ẩn trong các cột text.
     for col in TEXT_FIELDS:
@@ -277,7 +279,7 @@ def run_preprocess(raw_csv: Path, out_csv: Path, log=print) -> dict:
 
     t0 = time.time()
     log(f"reading raw csv {raw_csv} (only {len(RAW_USECOLS)} columns via usecols) ...")
-    # Chỉ nạp 12 cột cần thiết (`usecols`) để bỏ qua `name`/`description` (~260 MB) ngay khi đọc.
+    # Chỉ nạp 10 cột cần thiết (`usecols`) để bỏ qua `name`/`description`, 4 cột rỗng và 2 cột hằng số ngay khi đọc.
     # Ép cột text/price/published_at sang object để không mất giá trị rác hay tự đổi format ngày.
     str_cols = {c: "object" for c in TEXT_FIELDS + ["house_direction", "price", "published_at"]}
     raw_df = pd.read_csv(raw_csv, usecols=RAW_USECOLS, dtype=str_cols, low_memory=False)

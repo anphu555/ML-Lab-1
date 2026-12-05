@@ -61,12 +61,12 @@ python data/preprocess.py             # writes dataset/processed/vietnam_real_es
 ```
 
 Cleaning steps applied in order by [data/preprocess.py](data/preprocess.py) (see [docs/PREPROCESSING.md](docs/PREPROCESSING.md) for full details):
-1. Select the 12 modeling/metadata columns via `usecols` (dropping >99.8%-empty columns `floor_count`, `frontage_width`, `house_depth`, `road_width`, free-text `name`/`description`, and `balcony_direction`) and normalize text (Unicode NFC, whitespace collapse, zero-width/BOM stripping).
+1. Select the 10 useful columns via `usecols` (dropping >99.8%-empty columns `floor_count`, `frontage_width`, `house_depth`, `road_width`, constant scope columns `property_type_name`/`province_name`, free-text `name`/`description`, and `balcony_direction`) and normalize text (Unicode NFC, whitespace collapse, zero-width/BOM stripping).
 2. Remove rows with missing, unparseable, or `<= 0` price.
 3. Enforce physical Hanoi apartment bounds (`area ∈ [15, 500]` m², `bedroom_count ∈ [1, 10]`, `bathroom_count ∈ [1, 10]`; `NULL` room counts are preserved for train-only imputation).
 4. Filter unit price `price / area / 1e6 ∈ [5, 1000]` million VND/m² (before deduplication so price typos never overwrite valid older listings).
 5. Canonicalize `house_direction` into 10 standard labels (`8` compass directions + `Không rõ` + `Khác`).
-6. Deduplicate on the 10-attribute apartment key (case-insensitive on text fields), keeping the newest `published_at` (tie-break: higher price).
+6. Deduplicate on the 8-attribute apartment key (case-insensitive on text fields), keeping the newest `published_at` (tie-break: higher price).
 7. Cast room counts to nullable integer (`Int64`), compute `price_billion = price / 1e9`, run full consistency checks, and write the processed CSV.
 
 Smoke test on a small subset (uses a separate `--name` and output folder):
@@ -78,12 +78,10 @@ python data/preprocess.py --name sample_clean --out-dir dataset/processed/_smoke
 
 ### Dataset Schema (Processed CSV)
 
-One row per cleaned Hanoi apartment listing (13 columns):
+One row per cleaned Hanoi apartment listing (11 columns; `property_type_name` and `province_name` are dropped during preprocessing because they are constant across the Hanoi apartment scope):
 
 | Column | Type | Description |
 | --- | --- | --- |
-| `property_type_name` | string | Property type; constant `Căn hộ chung cư` after scope filtering |
-| `province_name` | string | City/province; constant `Hà Nội` after scope filtering |
 | `district_name` | string | District in Hanoi |
 | `ward_name` | string | Ward (may be empty) |
 | `street_name` | string | Street (may be empty) |

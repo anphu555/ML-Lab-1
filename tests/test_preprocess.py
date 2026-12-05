@@ -125,6 +125,8 @@ def test_run_preprocess_csv_to_csv_and_loader_reads_it(tmp_path, monkeypatch):
 
     written = pd.read_csv(out_csv)
     assert list(written.columns) == FINAL_COLUMNS
+    assert "property_type_name" not in written.columns
+    assert "province_name" not in written.columns
 
     monkeypatch.setattr(loader, "CLEAN", out_csv)
     loaded = loader.load_clean()

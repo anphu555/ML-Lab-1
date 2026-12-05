@@ -32,18 +32,17 @@ SCOPE_PROVINCE = "Hà Nội"
 SCOPE_PROPERTY_TYPE = "Căn hộ chung cư"
 
 # ── Danh sách cột & ngưỡng làm sạch (rút ra từ EDA) ───────────────────────────
-# Các cột text cần chuẩn hóa Unicode NFC, khoảng trắng và xóa ký tự ẩn (không gồm name/description).
+# Các cột text cần chuẩn hóa Unicode NFC, khoảng trắng và xóa ký tự ẩn
+# (bỏ `name`/`description` là text quảng cáo và bỏ 2 cột hằng số `property_type_name`/`province_name`).
 TEXT_FIELDS = [
-    "property_type_name",
-    "province_name",
     "district_name",
     "ward_name",
     "street_name",
     "project_name",
 ]
 
-# Các cột số/khác đi qua pipeline làm sạch (loại bỏ 4 cột rỗng >99.8%: floor_count,
-# frontage_width, house_depth, road_width; text quảng cáo name/description; và balcony_direction).
+# Các cột số/khác đi qua pipeline làm sạch (loại bỏ 4 cột rỗng >99.8%, 2 cột hằng số,
+# text quảng cáo name/description và balcony_direction).
 SOURCE_OTHER_COLUMNS = [
     "price",
     "area",
@@ -53,7 +52,7 @@ SOURCE_OTHER_COLUMNS = [
     "published_at",
 ]
 
-# Chỉ nạp đúng 12 cột này khi đọc raw CSV (bỏ qua `name`, `description` ~260 MB ngay lúc đọc để nhẹ RAM).
+# Chỉ nạp đúng 10 cột này khi đọc raw CSV (bỏ qua `name`, `description`, 4 cột rỗng, 2 cột hằng số ngay lúc đọc).
 RAW_USECOLS = TEXT_FIELDS + SOURCE_OTHER_COLUMNS
 
 # Ngưỡng vật lý cho căn hộ chung cư Hà Nội: (cận_dưới, cận_trên), bao gồm hai đầu mút.
@@ -73,10 +72,9 @@ INTEGER_COUNT_COLUMNS = ["bedroom_count", "bathroom_count"]
 # Loại tin nhập thiếu/thừa số 0 (< 5 tr/m² hoặc > 1,000 tr/m²).
 PRICE_PER_M2_BOUNDS: tuple[float, float] = (5, 1000)
 
-# Khóa 10 thuộc tính cấu trúc căn hộ để khử trùng lặp (cố tình KHÔNG gồm `price` và `published_at`).
+# Khóa 8 thuộc tính cấu trúc căn hộ để khử trùng lặp (cố tình KHÔNG gồm `price` và `published_at`;
+# không cần `property_type_name` và `province_name` vì đã lọc đồng nhất Hà Nội / Chung cư ở bước tải).
 DUP_KEY = [
-    "property_type_name",
-    "province_name",
     "district_name",
     "ward_name",
     "street_name",
@@ -87,10 +85,8 @@ DUP_KEY = [
     "house_direction",
 ]
 
-# Thứ tự 12 cột nguồn giữ lại ở file sạch đầu ra.
+# Thứ tự 10 cột nguồn giữ lại ở file sạch đầu ra (đã loại 2 cột hằng số `property_type_name`, `province_name`).
 OUTPUT_COLUMNS = [
-    "property_type_name",
-    "province_name",
     "district_name",
     "ward_name",
     "street_name",
@@ -102,7 +98,7 @@ OUTPUT_COLUMNS = [
     "house_direction",
     "published_at",
 ]
-# Bổ sung biến mục tiêu `price_billion = price / 1e9` (đơn vị: tỷ VND) ở cột cuối.
+# Bổ sung biến mục tiêu `price_billion = price / 1e9` (đơn vị: tỷ VND) ở cột cuối (tổng 11 cột).
 FINAL_COLUMNS = OUTPUT_COLUMNS + ["price_billion"]
 
 # ── Biểu thức chuẩn hóa văn bản ───────────────────────────────────────────────

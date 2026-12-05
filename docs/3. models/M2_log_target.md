@@ -26,7 +26,7 @@ All models share the 6-column input contract from `data/loader.py` (`X`) and tar
 
 Excluded columns from `vietnam_real_estates_clean.csv`:
 - `price` — exact multiple of target (`1e9 * price_billion`, data leakage).
-- `property_type_name`, `province_name` — constant across the Hanoi apartment scope (zero variance).
+- `property_type_name`, `province_name` — constant across the Hanoi apartment scope (zero variance; dropped in `data/preprocess.py`).
 - `ward_name`, `street_name`, `project_name` — sparse / high-cardinality text excluded by `data/loader.py` (`project_name` is distilled into `has_project`).
 - `published_at` — excluded from the shared 6-column contract (`data/loader.py`, `src/post_model_check.py`, `src/app.py`) to keep M1–M5 directly comparable, though `+24.8%` temporal price drift is noted as a known limitation.
 

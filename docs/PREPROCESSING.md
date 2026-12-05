@@ -5,18 +5,18 @@
 Preprocessing the **Hanoi apartment** subset of the
 `tinixai/vietnam-real-estates` dataset is split into two scripts:
 
-- `data/download_raw.py` (network): fetch the scoped rows to
-  `dataset/raw/<name>_raw.parquet` (gitignored, ~129 MB for the full run) and
-  extract a matching `dataset/raw/<name>_raw.csv`. It never overwrites an existing
-  cache unless `--force` is passed.
-- `data/preprocess_full.py` (offline): clean the cached raw parquet and write
-  both Parquet and CSV. It fails with a hint if the raw file is missing.
+- `data/download_raw.py` (network, DuckDB `httpfs` only): fetch the scoped rows directly to
+  `dataset/raw/<name>_raw.csv` (gitignored). It never overwrites an existing
+  file unless `--force` is passed.
+- `data/preprocess.py` (offline, pure `pandas`): clean the raw CSV and write
+  `dataset/processed/<name>.csv`. It fails with a hint if the raw CSV is missing.
 
 - Source: 10 remote Parquet shards from Hugging Face, read with DuckDB `httpfs`.
 - Input size: **3,500,744 rows**, 19 columns, 5 property types, 63 provinces.
 - Scope: only rows with `province_name = 'Hà Nội'` and
-  `property_type_name = 'Căn hộ chung cư'` are kept.
-- `data/loader.py` reads only the processed parquet; it never downloads.
+  `property_type_name = 'Căn hộ chung cư'` are kept (both constant scope columns
+  are then dropped during preprocessing).
+- `data/loader.py` reads only the processed CSV; it never downloads.
 
 ## Requirements
 
@@ -73,41 +73,39 @@ python data/download_raw.py           # fails if the cache already exists
 python data/download_raw.py --force   # replace an existing cache
 ```
 
-Outputs: `dataset/raw/vietnam_real_estates_clean_raw.parquet` and `dataset/raw/vietnam_real_estates_clean_raw.csv`.
+Outputs: `dataset/raw/vietnam_real_estates_clean_raw.csv`.
 
 ### 2. Clean the raw rows
 
 ```bash
-python data/preprocess_full.py
+python data/preprocess.py
 ```
 
-The script reads the raw parquet (no network) and writes:
+The script reads the raw CSV (no network, pure `pandas`) and writes:
 
-- `dataset/processed/vietnam_real_estates_clean.parquet`
 - `dataset/processed/vietnam_real_estates_clean.csv`
 
-If the raw file is missing it stops with a message telling you to run
+If the raw CSV is missing it stops with a message telling you to run
 `download_raw.py`.
 
 ### Smoke test on a small subset
 
-Download and clean with the same `--name` so they point at the same raw cache:
+Download and clean with the same `--name` so they point at the same raw CSV:
 
 ```bash
 python data/download_raw.py --shard 0 --limit 20000 --name sample_clean
-python data/preprocess_full.py --name sample_clean --out-dir dataset/processed/_smoke
+python data/preprocess.py --name sample_clean --out-dir dataset/processed/_smoke
 ```
 
 Outputs:
 
-- `dataset/processed/_smoke/sample_clean.parquet`
 - `dataset/processed/_smoke/sample_clean.csv`
 
 ### Medium test (~500k input rows, scoped to Hanoi apartments)
 
 ```bash
 python data/download_raw.py --limit 500000 --name sample_500k
-python data/preprocess_full.py --name sample_500k --out-dir dataset/processed/_medium
+python data/preprocess.py --name sample_500k --out-dir dataset/processed/_medium
 ```
 
 ### CLI options
@@ -128,35 +126,35 @@ python data/preprocess_full.py --name sample_500k --out-dir dataset/processed/_m
 `--limit` limits the rows read before the scope filter. Use `--shard 0` for
 small tests.
 
-`data/preprocess_full.py`:
+`data/preprocess.py`:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
+| `--raw-csv` | `<raw-dir>/<name>_raw.csv` | Explicit path to the raw CSV file |
 | `--out-dir` | `dataset/processed` | Output directory |
-| `--name` | `vietnam_real_estates_clean` | Filename stem; must match the downloaded raw cache |
-| `--raw-dir` | `dataset/raw` | Where `<name>_raw.parquet` is read from |
-| `--memory-limit` | `3GB` | DuckDB memory limit |
-| `--threads` | `4` | DuckDB worker threads |
-| `--temp-dir` | `dataset/.duckdb_tmp` | DuckDB spill directory |
+| `--name` | `vietnam_real_estates_clean` | Filename stem; must match the downloaded raw CSV |
+| `--raw-dir` | `dataset/raw` | Where `<name>_raw.csv` is read from |
 
 ## Processing order
 
-1. `download_raw.py`: read remote shards, apply the Hanoi apartment scope, and
-   write `dataset/raw/<name>_raw.parquet` (requires `--force` to replace it).
-2. `preprocess_full.py`: read that raw parquet and normalize text fields.
-3. Clean price.
-4. Drop numeric outliers.
-5. Normalize `house_direction`.
-6. Remove duplicates by the 10-attribute key (keep newest `published_at`).
-7. Cast counts to `INTEGER`, compute the target and apply the price/m² bound.
-8. Write Parquet, then generate CSV from the Parquet file.
+1. `download_raw.py`: read remote shards via DuckDB `httpfs`, apply the Hanoi apartment scope, and
+   write `dataset/raw/<name>_raw.csv` (requires `--force` to replace it).
+2. `preprocess.py`: read the 10 useful columns from the raw CSV via `usecols` (dropping 4 >99.8%-empty columns,
+   2 constant scope columns `property_type_name`/`province_name`, `name`, `description`, and `balcony_direction`)
+   and normalize text fields.
+3. Clean `price` (drop NULL, unparseable, or `<= 0`).
+4. Drop numeric outliers (`NUMERIC_BOUNDS`: `area ∈ [15, 500]`, `bedroom_count ∈ [1, 10]`, `bathroom_count ∈ [1, 10]`; NULL kept).
+5. Apply the `price/m²` bound `[5, 1000]` million VND/m² **before** deduplication so price typos never displace valid older listings.
+6. Normalize `house_direction` into the 10 canonical values **before** deduplication.
+7. Remove duplicates by the 8-attribute apartment key (case-insensitive on text fields, keep newest `published_at`, ties: higher price).
+8. Cast room counts to nullable integer (`Int64`), compute `price_billion = price / 1e9`, run consistency checks, and write the processed CSV.
 
 ## Preprocessing decisions
 
 ### Text fields
 
-Fields: `property_type_name`, `province_name`, `district_name`, `ward_name`,
-`street_name`, `project_name`.
+Fields: `district_name`, `ward_name`, `street_name`, `project_name`
+(`property_type_name` and `province_name` are constant after the scope filter and are dropped).
 
 - Trim leading/trailing whitespace.
 - Collapse internal whitespace (including non-breaking spaces) to one space.
@@ -184,16 +182,16 @@ are kept (no imputation).
 
 | Field | Valid range |
 | --- | --- |
-| `area` | 1 – 100,000 m² |
-| `bedroom_count` | `>= 0` (no upper bound) |
-| `bathroom_count` | `>= 0` (no upper bound) |
+| `area` | `15 – 500 m²` |
+| `bedroom_count` | `1 – 10` (NULL kept) |
+| `bathroom_count` | `1 – 10` (NULL kept) |
 
-The two lower-only fields have no upper bound because plausible values could not
-be verified. These are broad "physically possible" limits, not statistical
-outlier fences.
+These bounds remove extreme typos (e.g., `area = 3 m²`, wholesale `area = 12,446–82,000,000 m²`,
+`bedroom_count = 42`, `bathroom_count = 30`) identified during EDA (`eda/eda.ipynb`).
 
-`floor_count` is dropped entirely: it is 99.7% missing and is not used as a
-model feature.
+`floor_count`, `frontage_width`, `house_depth`, `road_width` (>99.8% missing),
+`property_type_name`, `province_name` (constant scope columns), `name`, `description`,
+and `balcony_direction` are dropped at read time via `usecols`.
 
 ### Direction normalization
 
@@ -235,13 +233,16 @@ The script runs a built-in self-test of these cases before processing.
 
 ### Duplicates
 
-- Duplicate key: 10 attributes (`property_type_name`, `province_name`,
-  `district_name`, `ward_name`, `street_name`, `project_name`, `area`,
-  `bedroom_count`, `bathroom_count`, `house_direction`).
+- Duplicate key: 8 attributes (`district_name`, `ward_name`, `street_name`,
+  `project_name`, `area`, `bedroom_count`, `bathroom_count`, `house_direction`),
+  compared **case-insensitively** on text fields while preserving original casing.
   NULLs compare equal. `price` and `published_at` are not in the key.
-- `name` and `description` are listing text, not apartment attributes, so they are
-  excluded from both the output and the key. `floor_count` is excluded because it
-  is 99.7% missing.
+- `property_type_name` and `province_name` are constant across the Hanoi apartment
+  scope and are dropped before deduplication. `name` and `description` are listing text,
+  not apartment attributes, so they are excluded.
+- Runs **after** `price/m²` filtering and `house_direction` normalization so invalid
+  price typos cannot displace valid older listings and equivalent direction formats
+  collapse together.
 - Rows that share the key are collapsed to the one with the newest
   `published_at` (ties: higher price). The count of key groups and of groups with
   conflicting prices is logged.
@@ -269,17 +270,17 @@ The script runs a built-in self-test of these cases before processing.
 
 ## Output schema
 
-12 selected source columns plus the target (13 columns total):
+10 selected source columns plus the target (11 columns total):
 
-`property_type_name`, `province_name`, `district_name`, `ward_name`,
-`street_name`, `project_name`, `area`, `bedroom_count`,
-`bathroom_count`, `price`, `house_direction`, `published_at`, `price_billion`.
+`district_name`, `ward_name`, `street_name`, `project_name`, `area`,
+`bedroom_count`, `bathroom_count`, `price`, `house_direction`, `published_at`,
+`price_billion`.
 
+- `property_type_name` and `province_name` are dropped (constant across the Hanoi apartment scope).
 - `price` is `DOUBLE` in VND; `price_billion = price / 1e9` is the model target.
 - `published_at` stays `VARCHAR` (raw ISO-8601 text) and may be NULL.
-- `bedroom_count` and `bathroom_count` are `INTEGER`.
-- `house_direction` contains only the 8 canonical directions plus `Khác` /
-  `Không rõ`.
+- `bedroom_count` and `bathroom_count` are nullable integer (`Int64`).
+- `house_direction` contains only the 8 canonical directions plus `Khác` / `Không rõ`.
 - See the column table in `README.md` for one-line meanings.
 
 ## Cleaning log

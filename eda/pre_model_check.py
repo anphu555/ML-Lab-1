@@ -238,8 +238,16 @@ def export_reports(ns: dict, data_path: Path) -> None:
             "n_cols_raw": n_cols_raw,
             "n_train": n_train,
             "n_test": n_test,
-            "scope_provinces": {str(k): int(v) for k, v in df["province_name"].value_counts().items()},
-            "scope_property_types": {str(k): int(v) for k, v in df["property_type_name"].value_counts().items()},
+            "scope_provinces": (
+                {str(k): int(v) for k, v in df["province_name"].value_counts().items()}
+                if "province_name" in df.columns
+                else {"Hà Nội": n_total}
+            ),
+            "scope_property_types": (
+                {str(k): int(v) for k, v in df["property_type_name"].value_counts().items()}
+                if "property_type_name" in df.columns
+                else {"Căn hộ chung cư": n_total}
+            ),
             "price_billion_max_consistency_diff": float((df[target] - df["price"] / 1e9).abs().max()),
             "date_min": str(df["published_at"].min()),
             "date_max": str(df["published_at"].max()),

@@ -11,7 +11,7 @@ Thư mục này được tối giản còn đúng **4 file code** với vai trò
 | --- | --- |
 | `utils.py` | Hằng số dùng chung (`NUMERIC_BOUNDS`, `PRICE_PER_M2_BOUNDS`, `DUP_KEY`, `FINAL_COLUMNS`, ...) và hàm chuẩn hóa thuần Python `normalize_text()`, `normalize_direction()`, `self_test()`. |
 | `download_raw.py` | Bước mạng (duy nhất dùng DuckDB `httpfs`): lọc phạm vi `Hà Nội` + `Căn hộ chung cư` từ 10 shard Parquet trên Hugging Face và xuất thẳng ra `dataset/raw/<name>_raw.csv`. |
-| `preprocess.py` | Bước làm sạch offline (thuần `pandas`, không DuckDB): đọc 12 cột cần thiết từ `dataset/raw/<name>_raw.csv`, chạy 7 bước làm sạch tuần tự + kiểm định nhất quán, xuất `dataset/processed/<name>.csv`. |
+| `preprocess.py` | Bước làm sạch offline (thuần `pandas`, không DuckDB): đọc 10 cột cần thiết từ `dataset/raw/<name>_raw.csv` (loại bỏ 4 cột rỗng >99.8%, 2 cột hằng số `property_type_name`/`province_name`, text quảng cáo và `balcony_direction`), chạy 7 bước làm sạch tuần tự + kiểm định nhất quán, xuất `dataset/processed/<name>.csv` (11 cột gồm `price_billion`). |
 | `loader.py` | Đọc trực tiếp `dataset/processed/vietnam_real_estates_clean.csv`, tạo cột `has_project`, chia cố định 80/20 (`seed=42`) qua `load_clean()` và `load_split()`. |
 
 ## Quick Start
