@@ -46,14 +46,22 @@ Trình tự 2 vòng:
   - ward_name (209), street_name (674), project_name (966) quá nhiều nhãn hiếm cho 5 model cơ bản; riêng project_name tách giá rõ giữa nhóm có tên dự án và nhóm thiếu (median 6.84 vs 5.50 tỷ).
   - house_direction đã chuẩn hóa còn 9 nhãn nhưng 44.15% là Không rõ và chênh lệch giá giữa các hướng gần như bằng 0.
 
-## 4. Kết luận chốt cho tiền xử lý tiếp theo và Linear Regression (M1-M5)
+## 4. Quy luật tiền xử lý tổng hợp sau 2 lần EDA (theo đúng thứ tự thực hiện)
 
-- Bước tiền xử lý tiếp theo (data/preprocess.py và data/loader.py):
-  - Vẫn giữ đủ 8 thuộc tính (gồm ward_name, street_name, project_name, house_direction) trong lúc khử trùng lặp để không gộp nhầm căn hộ khác nhau.
-  - Tạo cờ nhị phân has_project (1 nếu có project_name, 0 nếu thiếu) trước khi xuất file sạch.
-  - Bỏ ward_name, street_name, project_name, house_direction và price khỏi CSV đầu ra; giữ lại 7 cột gọn: district_name, has_project, area, bedroom_count, bathroom_count, published_at, price_billion.
-  - Không cắt thêm đuôi phải thật, không impute số phòng và không gộp cứng 5 huyện ít tin ở tầng CSV để tránh Data Leakage.
-- Định hướng cho 5 model Linear Regression (M1-M5):
-  - Target: price_billion (M1 dùng thang gốc làm baseline; M2 trở đi dùng log(price_billion) kèm Duan's Smearing).
-  - Input (5 biến): area (log(area) ở M2; đa thức/tương tác area x district_name ở M3), bedroom_count và bathroom_count (impute median trên Train, log1p ở M2, kiểm soát đa cộng tuyến qua Ridge M4 và Lasso M5), district_name (One-Hot trên Train với min_frequency=50, mốc tham chiếu Nam Từ Liêm), has_project.
-  - published_at không đưa vào bộ feature tĩnh, ghi nhận là giới hạn time drift và hướng mở rộng sau.
+1. [EDA 1] Chọn 10 cột nguồn khi đọc raw CSV: bỏ 4 cột rỗng trên 99.8% (floor_count, frontage_width, house_depth, road_width), 2 cột hằng số (property_type_name, province_name), 2 cột văn bản quảng cáo (name, description) và balcony_direction.
+2. [EDA 1] Chuẩn hóa text trên district_name, ward_name, street_name, project_name: Unicode NFC, bỏ ký tự ẩn zero-width/BOM, gộp khoảng trắng thừa, chuỗi rỗng đổi về NULL.
+3. [EDA 1] Làm sạch biến mục tiêu price: ép kiểu số, loại toàn bộ dòng NULL, lỗi định dạng hoặc price <= 0.
+4. [EDA 1] Lọc outlier theo ngưỡng vật lý: giữ area trong [15, 500] m2, bedroom_count và bathroom_count trong [1, 10]; giữ nguyên NULL ở số phòng để impute trên Train.
+5. [EDA 1] Lọc đơn giá hợp lý: giữ price / area / 1e6 trong [5, 1000] triệu/m2 (chạy trước dedup để loại tin mới nhập sai giá và bảo toàn tin cũ đúng giá).
+6. [EDA 1] Chuẩn hóa house_direction về 10 nhãn chuẩn (8 hướng chính, Không rõ, Khác; thiếu hoặc mâu thuẫn gán Không rõ), chạy trước dedup để gom các biến thể cùng hướng về chung một khóa.
+7. [EDA 1] Khử trùng lặp theo 8 thuộc tính (district_name, ward_name, street_name, project_name, area, bedroom_count, bathroom_count, house_direction; không phân biệt hoa/thường trên text), giữ tin mới nhất theo published_at (hòa thì lấy giá cao hơn).
+8. [EDA 1] Kiểm tra tính nguyên, ép kiểu nullable Int64 cho bedroom_count và bathroom_count; tạo biến mục tiêu price_billion = price / 1e9.
+9. [EDA 2] Tạo biến nhị phân has_project (1 nếu project_name không rỗng, 0 nếu thiếu) sau bước khử trùng lặp.
+10. [EDA 2] Loại bỏ cột không dùng khỏi CSV đầu ra: bỏ ward_name, street_name, project_name, house_direction, published_at và cột trùng price; giữ đúng 6 cột cuối cùng: district_name, has_project, area, bedroom_count, bathroom_count, price_billion.
+11. [EDA 2] Quy tắc không làm ở CSV (chuyển vào pipeline fit trên Train để tránh Data Leakage): không cắt thêm đuôi phải thật của area và price_billion bằng IQR/p99, không impute số phòng và không gộp cứng 5 huyện dưới 50 tin trong CSV.
+
+## 5. Kết luận chốt cho Linear Regression (M1-M5)
+
+- Target: price_billion (M1 dùng thang gốc làm baseline; M2 trở đi dùng log(price_billion) kèm Duan's Smearing).
+- Input (5 biến): area (log(area) ở M2; đa thức/tương tác area x district_name ở M3), bedroom_count và bathroom_count (impute median trên Train, log1p ở M2, kiểm soát đa cộng tuyến qua Ridge M4 và Lasso M5), district_name (One-Hot trên Train với min_frequency=50, mốc tham chiếu Nam Từ Liêm), has_project.
+- published_at không đưa vào bộ feature tĩnh, ghi nhận là giới hạn time drift và hướng mở rộng sau.
