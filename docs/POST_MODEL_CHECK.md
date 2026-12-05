@@ -1,6 +1,6 @@
 # Kế Hoạch Kiểm Tra Sau Khi Có Model Linear Regression (Post-Model Diagnostics)
 
-> Tài liệu này bổ sung cho phần `# Sau khi có model` trong [NOTE.md](NOTE.md) và đi kèm script thực thi tự động [src/post_model_check.py](../src/post_model_check.py).
+> Tài liệu này hướng dẫn chẩn đoán hậu mô hình (Gauss–Markov #2–#5) và đi kèm script thực thi tự động [src/post_model_check.py](../src/post_model_check.py).
 
 **Mục tiêu:** Kiểm định các giả định Gauss–Markov #2–#5 trên phần dư sau khi fit mô hình, đo lường mức độ ảnh hưởng của các điểm ngoại lai (Leverage / Cook's Distance), thực hiện suy diễn thống kê và đánh giá khả năng tổng quát hóa trên tập Test theo đúng thang đo **tỷ VND**.
 
@@ -42,7 +42,7 @@ Khi đánh giá các mô hình tuyến tính không chính quy hóa (OLS — M1,
 
 ## 3. Đánh giá Tổng quát hóa trên Tập Validation / Test
 
-Sử dụng dữ liệu đọc trực tiếp từ `dataset/processed/vietnam_real_estates_clean.parquet`, chia chuẩn Train/Test 80/20 (`seed=42`) và chấm 5 chỉ số hồi quy chuẩn (MAE, MSE, RMSE, $R^2$, MAPE %):
+Sử dụng dữ liệu đọc trực tiếp từ `dataset/processed/vietnam_real_estates_clean.csv`, chia chuẩn Train/Test 80/20 (`seed=42`) và chấm 5 chỉ số hồi quy chuẩn (MAE, MSE, RMSE, $R^2$, MAPE %):
 
 1. **Bảng chỉ số tổng thể (Train vs Test, đơn vị tỷ VND):**
    - **MAE** (tỷ VND) — ít nhạy outlier, dễ diễn giải trực tiếp.
@@ -64,11 +64,11 @@ Sử dụng dữ liệu đọc trực tiếp từ `dataset/processed/vietnam_rea
 Sau khi huấn luyện mô hình (vd. `python -m src.train_all`), chạy:
 
 ```bash
-# Kiểm tra một mô hình cụ thể (đọc trực tiếp từ dataset/processed/vietnam_real_estates_clean.parquet)
+# Kiểm tra một mô hình cụ thể (đọc trực tiếp từ dataset/processed/vietnam_real_estates_clean.csv)
 python -m src.post_model_check --model m1_ols
 
 # Hoặc truyền rõ đường dẫn dữ liệu / kiểm tra tất cả mô hình đã triển khai
-python -m src.post_model_check --model all --data dataset/processed/vietnam_real_estates_clean.parquet
+python -m src.post_model_check --model all --data dataset/processed/vietnam_real_estates_clean.csv
 ```
 
 **Đầu ra cho mỗi mô hình `<module>`:**

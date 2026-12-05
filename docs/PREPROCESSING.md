@@ -117,7 +117,7 @@ python data/preprocess.py --name sample_500k --out-dir dataset/processed/_medium
 | `--shard` | all 10 shards | Read only shard index `0`–`9` |
 | `--limit` | no limit | Read only the first N input rows |
 | `--name` | `vietnam_real_estates_clean` | Raw filename stem |
-| `--raw-dir` | `dataset/raw` | Where `<name>_raw.parquet` is cached |
+| `--raw-dir` | `dataset/raw` | Where `<name>_raw.csv` is cached |
 | `--force` | off | Replace an existing raw cache |
 | `--memory-limit` | `3GB` | DuckDB memory limit |
 | `--threads` | `4` | DuckDB worker threads |
