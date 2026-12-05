@@ -1,0 +1,313 @@
+{
+  "data_path": "dataset/processed/vietnam_real_estates_clean.parquet",
+  "module": "m2_log_target",
+  "model_name": "M2 Log-target OLS",
+  "description": "Log-target OLS with Duan smearing: log(area), median-imputed log1p(rooms), mode-referenced & rare-grouped district one-hot, has_project (drops house_direction).",
+  "diagnostic_scale": "log(price_billion)",
+  "train_metrics_billion": {
+    "MAE": 1.9298,
+    "MSE": 26.2085,
+    "RMSE": 5.1194,
+    "R2": 0.663,
+    "MAPE_%": 22.7486
+  },
+  "test_metrics_billion": {
+    "MAE": 1.9279,
+    "MSE": 22.3079,
+    "RMSE": 4.7231,
+    "R2": 0.6217,
+    "MAPE_%": 22.4643
+  },
+  "normality_gm5": {
+    "resid_mean": 0.0,
+    "resid_std": 0.2823,
+    "resid_skew": 0.2647,
+    "resid_excess_kurtosis": 5.0429,
+    "jarque_bera_stat": 95542.66,
+    "jarque_bera_p": 0.0,
+    "pct_abs_z_gt_3": 0.888
+  },
+  "homoscedasticity_gm2": {
+    "resid_std_max_over_min_across_fitted_deciles": 1.55,
+    "resid_iqr_max_over_min_across_fitted_deciles": 1.61,
+    "breusch_pagan_lm": 6851.21,
+    "breusch_pagan_lm_p": 0.0,
+    "breusch_pagan_f": 309.13,
+    "breusch_pagan_f_p": 0.0
+  },
+  "autocorrelation_gm3": {
+    "durbin_watson_time_ordered": 1.802,
+    "monthly_mean_resid_min": -0.1491,
+    "monthly_mean_resid_max": 0.0754,
+    "monthly_resid": [
+      {
+        "month": "2025-06",
+        "count": 5353.0,
+        "mean": -0.1491,
+        "median": -0.1556,
+        "std": 0.286
+      },
+      {
+        "month": "2025-07",
+        "count": 8485.0,
+        "mean": -0.1327,
+        "median": -0.1435,
+        "std": 0.2657
+      },
+      {
+        "month": "2025-08",
+        "count": 8442.0,
+        "mean": -0.0876,
+        "median": -0.1004,
+        "std": 0.2768
+      },
+      {
+        "month": "2025-09",
+        "count": 8462.0,
+        "mean": -0.0575,
+        "median": -0.0634,
+        "std": 0.2743
+      },
+      {
+        "month": "2025-10",
+        "count": 9225.0,
+        "mean": 0.0043,
+        "median": -0.0,
+        "std": 0.2709
+      },
+      {
+        "month": "2025-11",
+        "count": 9403.0,
+        "mean": 0.0483,
+        "median": 0.0398,
+        "std": 0.2742
+      },
+      {
+        "month": "2025-12",
+        "count": 11641.0,
+        "mean": 0.0528,
+        "median": 0.045,
+        "std": 0.2625
+      },
+      {
+        "month": "2026-01",
+        "count": 7490.0,
+        "mean": 0.0732,
+        "median": 0.0542,
+        "std": 0.2877
+      },
+      {
+        "month": "2026-02",
+        "count": 4645.0,
+        "mean": 0.0754,
+        "median": 0.0584,
+        "std": 0.2691
+      },
+      {
+        "month": "2026-03",
+        "count": 16049.0,
+        "mean": 0.0712,
+        "median": 0.0614,
+        "std": 0.2597
+      }
+    ]
+  },
+  "feature_resid_corr_gm4": {
+    "area": {
+      "pearson": 0.02251,
+      "spearman": -0.00851
+    },
+    "bedroom_count": {
+      "pearson": 0.03416,
+      "spearman": 0.00347
+    },
+    "bathroom_count": {
+      "pearson": 0.01838,
+      "spearman": -0.03079
+    },
+    "has_project": {
+      "pearson": 0.0,
+      "spearman": -0.00512
+    },
+    "days_since_start": {
+      "pearson": 0.26429,
+      "spearman": 0.29542
+    }
+  },
+  "influence_and_inference": {
+    "design_cols": 24,
+    "rank_with_intercept": 25,
+    "condition_number": 51.09,
+    "r2_diag_scale": 0.7459,
+    "adj_r2_diag_scale": 0.7459,
+    "aic_diag_scale": 27547.6,
+    "bic_diag_scale": 27782.6,
+    "leverage_threshold_2p_over_n": 0.000561,
+    "n_high_leverage_gt_2p_over_n": 6195,
+    "n_high_leverage_gt_3p_over_n": 1657,
+    "n_singleton_leverage_eq_1": 0,
+    "cooks_threshold_4_over_n": 4.48e-05,
+    "n_cooks_gt_4_over_n": 5089,
+    "n_cooks_gt_0_5": 0,
+    "n_cooks_gt_1_0": 0,
+    "max_finite_cooks_d": 0.0298
+  },
+  "top_10_influential_train": [
+    {
+      "district_name": "Ba Vì",
+      "area": 45.0,
+      "bedroom_count": null,
+      "bathroom_count": null,
+      "actual_price_billion": 11.9,
+      "pred_price_billion": 1.45,
+      "leverage": 0.01256,
+      "cooks_d": 0.0298,
+      "name": "-"
+    },
+    {
+      "district_name": "Quốc Oai",
+      "area": 109.0,
+      "bedroom_count": 3,
+      "bathroom_count": 3,
+      "actual_price_billion": 1.0,
+      "pred_price_billion": 3.52,
+      "leverage": 0.01259,
+      "cooks_d": 0.0096,
+      "name": "Phú Cát"
+    },
+    {
+      "district_name": "Quốc Oai",
+      "area": 80.0,
+      "bedroom_count": 2,
+      "bathroom_count": 2,
+      "actual_price_billion": 0.8,
+      "pred_price_billion": 2.53,
+      "leverage": 0.01255,
+      "cooks_d": 0.008,
+      "name": "Phú Cát"
+    },
+    {
+      "district_name": "Sơn Tây",
+      "area": 129.0,
+      "bedroom_count": 3,
+      "bathroom_count": 2,
+      "actual_price_billion": 10.0,
+      "pred_price_billion": 3.84,
+      "leverage": 0.01258,
+      "cooks_d": 0.0065,
+      "name": "-"
+    },
+    {
+      "district_name": "Chương Mỹ",
+      "area": 36.5,
+      "bedroom_count": null,
+      "bathroom_count": null,
+      "actual_price_billion": 4.0,
+      "pred_price_billion": 1.55,
+      "leverage": 0.01264,
+      "cooks_d": 0.0064,
+      "name": "-"
+    },
+    {
+      "district_name": "Sóc Sơn",
+      "area": 61.0,
+      "bedroom_count": 2,
+      "bathroom_count": 1,
+      "actual_price_billion": 4.4,
+      "pred_price_billion": 1.75,
+      "leverage": 0.01258,
+      "cooks_d": 0.006,
+      "name": "Kim Lũ"
+    },
+    {
+      "district_name": "Hoàn Kiếm",
+      "area": 178.0,
+      "bedroom_count": 3,
+      "bathroom_count": 2,
+      "actual_price_billion": 169.0,
+      "pred_price_billion": 19.89,
+      "leverage": 0.00225,
+      "cooks_d": 0.0054,
+      "name": "Hàng Bài"
+    },
+    {
+      "district_name": "Hoàn Kiếm",
+      "area": 178.0,
+      "bedroom_count": 3,
+      "bathroom_count": 2,
+      "actual_price_billion": 168.0,
+      "pred_price_billion": 19.89,
+      "leverage": 0.00225,
+      "cooks_d": 0.0054,
+      "name": "Cửa Nam"
+    },
+    {
+      "district_name": "Mê Linh",
+      "area": 62.0,
+      "bedroom_count": 2,
+      "bathroom_count": 2,
+      "actual_price_billion": 0.91,
+      "pred_price_billion": 2.28,
+      "leverage": 0.01252,
+      "cooks_d": 0.005,
+      "name": "Khu đô thị Kim Hoa"
+    },
+    {
+      "district_name": "Mê Linh",
+      "area": 64.0,
+      "bedroom_count": null,
+      "bathroom_count": null,
+      "actual_price_billion": 0.94,
+      "pred_price_billion": 2.35,
+      "leverage": 0.01252,
+      "cooks_d": 0.0049,
+      "name": "Chung cư Rosa Garden"
+    }
+  ],
+  "test_slice_by_price": [
+    {
+      "bucket": "<4 tỷ",
+      "count": 3490,
+      "MAE": 1.029,
+      "RMSE": 1.423,
+      "MAPE_%": 34.09,
+      "bias_mean_err": -0.836
+    },
+    {
+      "bucket": "4–7 tỷ",
+      "count": 9001,
+      "MAE": 1.132,
+      "RMSE": 1.578,
+      "MAPE_%": 20.92,
+      "bias_mean_err": -0.687
+    },
+    {
+      "bucket": "7–12 tỷ",
+      "count": 6828,
+      "MAE": 1.571,
+      "RMSE": 2.127,
+      "MAPE_%": 17.33,
+      "bias_mean_err": -0.133
+    },
+    {
+      "bucket": "12–25 tỷ",
+      "count": 2488,
+      "MAE": 3.833,
+      "RMSE": 4.785,
+      "MAPE_%": 23.3,
+      "bias_mean_err": 2.336
+    },
+    {
+      "bucket": ">25 tỷ",
+      "count": 492,
+      "MAE": 18.179,
+      "RMSE": 27.796,
+      "MAPE_%": 35.15,
+      "bias_mean_err": 16.388
+    }
+  ],
+  "figures": [
+    "eda/output/figures/post_model/m2_log_target_diagnostics.png",
+    "eda/output/figures/post_model/m2_log_target_resid_vs_features.png"
+  ]
+}
