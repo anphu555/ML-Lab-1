@@ -105,9 +105,6 @@ One row per cleaned Hanoi apartment listing (**6 columns** after EDA 1 cleaning 
 ```bash
 # Print processed CSV shape, summary statistics, and train/test split sizes
 python -m data.loader
-
-# Optional: run pre-model EDA checks -> eda/output/pre_model_report.md & figures/pre_model/
-python eda/pre_model_check.py
 ```
 
 ### 2. Train Models
@@ -159,11 +156,11 @@ ML-Lab-1/
 │   └── README.md                      # Data module quick reference
 ├── dataset/                           # Gitignored local data (raw/, processed/, .duckdb_tmp/)
 ├── eda/
-│   ├── eda.ipynb                      # 4-layer EDA on raw CSV (Schema, Univariate, Bivariate, Business Lens)
-│   ├── 01_eda.ipynb                   # Categorical & target analysis notebook
-│   ├── 02_pre_model_check.ipynb       # Pre-model statistical checks on processed dataset
-│   ├── pre_model_check.py             # CLI runner for 02_pre_model_check.ipynb
-│   └── output/                        # Generated EDA figures, JSON metrics, and Markdown reports
+│   ├── eda_raw.ipynb                  # Round 1: 4-layer EDA on raw CSV (303,589 × 19)
+│   ├── eda_preprocessed.ipynb         # Round 2: 4-layer EDA on 11-col cleaned CSV (111,402 × 11)
+│   ├── eda_preprocessed_2.ipynb       # Final EDA on pruned 6-col dataset for M1–M5 (111,402 × 6)
+│   ├── README.md                      # EDA folder guide
+│   └── output/                        # Generated post-model diagnostic figures & reports
 ├── src/
 │   ├── models/
 │   │   ├── m1_ols.py                  # Model 1: OLS baseline (implemented)

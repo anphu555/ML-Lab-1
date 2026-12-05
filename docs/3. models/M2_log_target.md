@@ -2,7 +2,7 @@
 
 ## 1. Motivation (EDA Findings)
 
-Pre-model diagnostics on the training split (`n = 89,195`, see `eda/02_pre_model_check.ipynb`) show three structural issues when fitting plain OLS directly on raw `price_billion` (Model 1):
+Pre-model diagnostics on the training split (see `eda/eda_preprocessed.ipynb` and `docs/2. eda/eda_summary.md`; historical 111,494-row split `n = 89,195`) show three structural issues when fitting plain OLS directly on raw `price_billion` (Model 1):
 
 1. **Severe right-skewness & heavy tails:** raw `price_billion` has `skew = 30.71`, `excess kurtosis = 3011.8` (`mean = 8.27` vs. `median = 6.50` tỷ VND). Applying $\ln(\text{price\_billion})$ reduces skewness to `0.717` and excess kurtosis to `2.06` (`mean = 1.92` ≈ `median = 1.87`).
 2. **Strong heteroscedasticity (GM #2 violation):** across 10 area deciles, `std(price_billion)` expands **15.64×** (funnel shape). On the log scale, `std(ln(price_billion))` stabilizes to **1.19×** across D1–D9 (**1.95×** overall).
