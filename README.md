@@ -10,7 +10,7 @@ Predict the asking price (billion VND / `tỷ VND`) of Hanoi apartments for sale
 | --- | --- | --- | --- |
 | Nguyễn Tuấn An | 24127011 | M2 Log-log | Done |
 | Nguyễn Hải Nam | 24127088 | ... | Done |
-| Nguyễn Hoàng Tiến | 24127011 | ... | TODO |
+| Nguyễn Hoàng Tiến | 24127308 | ... | TODO |
 | Phạm Đinh Gia Khánh | 24127420 | ... | TODO |
 | Võ An Phú | 24127494 | Baseline | Done |
 
@@ -95,8 +95,6 @@ One row per cleaned Hanoi apartment listing (**5 columns** after EDA 1 cleaning 
 
 ## Workflow
 
-> **Windows note:** if Vietnamese text triggers a `cp1252` console encoding error, prefix commands with `python -X utf8 ...` (or set `PYTHONIOENCODING=utf-8`).
-
 ### 1. Load & Inspect Data
 
 ```bash
@@ -106,25 +104,11 @@ python -m data.loader
 
 ### 2. Train Models
 
-```bash
-# Train all implemented models -> updates src/metrics.csv & src/weights/<module>.joblib
-python -m src.train_all
-
-# Train a single model and update only its row in src/metrics.csv
-python -m src.train_all --model m2_log_target
-```
+Go to [src/training_notebook/](src/training_notebook)
 
 ### 3. Evaluate & Run Post-Model Diagnostics
 
-Training writes unified train/test metrics (**MAE, MSE, RMSE, R², MAPE%**) in billion VND to [src/metrics.csv](src/metrics.csv). To run full Gauss–Markov residual diagnostics, Leverage, Cook's Distance, and price-segment error slices:
-
-```bash
-# Diagnose one model -> eda/output/post_model_<module>_report.md & figures/post_model/
-python -m src.post_model_check --model m2_log_target
-
-# Diagnose all implemented models
-python -m src.post_model_check --model all
-```
+Training writes unified train/test metrics (**MAE, MSE, RMSE, R², MAPE%**) in billion VND to [src/metrics.csv](src/metrics.csv).
 
 ### 4. Run the Streamlit App
 
@@ -156,27 +140,18 @@ ML-Lab-1/
 │   ├── eda_raw.ipynb                  # Round 1: 4-layer EDA on raw CSV (303,589 × 19)
 │   ├── eda_preprocessed.ipynb         # Round 2: 4-layer EDA on 11-col cleaned CSV (111,402 × 11)
 │   ├── eda_preprocessed_2.ipynb       # Final EDA on pruned 6-col dataset for M1–M5 (111,402 × 6)
-│   ├── README.md                      # EDA folder guide
-│   └── output/                        # Generated post-model diagnostic figures & reports
+│   └── README.md                      # EDA folder guide
 ├── src/
 │   ├── models/
-│   │   ├── m1_ols.py                  # Model 1: OLS baseline (implemented)
-│   │   ├── m2_log_target.py           # Model 2: Log-target OLS + Duan smearing (implemented)
-│   │   ├── m3_poly.py                 # Model 3: Polynomial / interaction OLS (TODO)
-│   │   ├── m4_ridge.py                # Model 4: Ridge regression (TODO)
-│   │   └── m5_lasso.py                # Model 5: Lasso feature selection (TODO)
+│   │   ├── m1_ols.py                  # Model 1: baseline
+│   │   ├── m2_log_log.py              # Model 2: Log-log
 │   ├── weights/                       # Saved trained model artifacts (*.joblib)
 │   ├── evaluate.py                    # Shared regression metrics (MAE, MSE, RMSE, R², MAPE%)
 │   ├── train_all.py                   # CLI trainer (--model all|<name>) -> src/metrics.csv & weights
 │   ├── post_model_check.py            # Post-model Gauss–Markov & influence diagnostics
 │   ├── metrics.csv                    # Train/test benchmark comparison table
 │   └── app.py                         # Streamlit interactive price predictor
-├── tests/
-│   ├── factories.py                   # Synthetic raw DataFrame factory for tests
-│   ├── test_data_utils.py             # Unit tests for text & direction normalization
-│   ├── test_preprocess.py             # Unit tests for 7-stage cleaning, validation, CSV I/O & loader
-│   ├── test_m2_log_target.py          # Unit tests for Model 2 pipeline & post_model_check compatibility
-│   └── test_train_all.py              # Unit tests for train_all CLI & metrics merging
+├── tests/                             # Test folder
 ├── docs/                              # Report sections (1. data_preparation .. 4. experiment_analysis) & guides
 ├── pytest.ini                         # Pytest configuration
 ├── requirements.txt                   # Pinned Python dependencies
