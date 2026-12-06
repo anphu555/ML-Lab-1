@@ -6,15 +6,13 @@ Predict the asking price (billion VND / `tỷ VND`) of Hanoi apartments for sale
 
 ## Team Members
 
-| Role | Member Name | Student ID | Model / Responsibility | Status |
-| --- | --- | --- | --- | --- |
-| `L1-lead` | _TBD_ | _TBD_ | [m1_ols.py](src/models/m1_ols.py) — OLS baseline (reference implementation) | Done |
-| `L3-repro` | _TBD_ | _TBD_ | [m2_log_target.py](src/models/m2_log_target.py) — Log-target OLS (with `log(area)`, `log1p(rooms)`, Duan smearing) | Done |
-| `L3-improve` | _TBD_ | _TBD_ | [m3_poly.py](src/models/m3_poly.py) — Polynomial / interaction OLS (`area × district`) | TODO |
-| `L1-app` | _TBD_ | _TBD_ | [m4_ridge.py](src/models/m4_ridge.py) — Ridge regression (alpha via Train CV) & [app.py](src/app.py) | TODO |
-| `L3-paper` | _TBD_ | _TBD_ | [m5_lasso.py](src/models/m5_lasso.py) — Lasso regression (feature selection via Train CV) | TODO |
-
-> **Modeling rules:** copy `m1_ols.py`'s interface (`NAME`, `DESCRIPTION`, `build_model()`); output predictions in billion VND (`tỷ VND`); fit imputers, encoders, scalers, and hyperparameters on the training split only (never touch the test split while tuning).
+| Member Name | Student ID | Model | Status |
+| --- | --- | --- | --- |
+| Nguyễn Tuấn An | 24127011 | M2 Log-log | Done |
+| Nguyễn Hải Nam | 24127088 | ... | Done |
+| Nguyễn Hoàng Tiến | 24127011 | ... | TODO |
+| Phạm Đinh Gia Khánh | 24127420 | ... | TODO |
+| Võ An Phú | 24127494 | Baseline | Done |
 
 ---
 

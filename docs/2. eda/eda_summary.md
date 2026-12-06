@@ -61,6 +61,10 @@ Trình tự 2 vòng:
 
 ## 5. Kết luận chốt cho Linear Regression (M1-M5)
 
-- Target: price_billion (M1 dùng thang gốc làm baseline; M2 trở đi dùng log(price_billion) kèm Duan's Smearing).
-- Input (4 biến): area (log(area) ở M2; đa thức/tương tác area x district_name ở M3), bedroom_count và bathroom_count (impute median trên Train, log1p ở M2, kiểm soát đa cộng tuyến qua Ridge M4 và Lasso M5), district_name (One-Hot trên Train với min_frequency=50, mốc tham chiếu Nam Từ Liêm).
+- Target: price_billion.
+- Input (4 biến): area , bedroom_count và bathroom_count, district_name (One-Hot trên Train với min_frequency=50, mốc tham chiếu Nam Từ Liêm).
 - published_at không đưa vào bộ feature tĩnh, ghi nhận là giới hạn time drift và hướng mở rộng sau.
+
+Gợi ý:
+- Target: M1 dùng thang gốc làm baseline; M2 trở đi dùng log(price_billion).
+- M1: chỉ dùng biến gốc (không biến đổi); M2 thêm log ở cả 2 vế; thêm tương tác giữa các biến ở các model sau

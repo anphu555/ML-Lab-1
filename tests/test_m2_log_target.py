@@ -5,15 +5,13 @@ from sklearn.base import clone
 from sklearn.compose import TransformedTargetRegressor
 
 from data.loader import FEATURES
-from src.models.m2_log_target import (
+from src.models.m2_log_log import (
     DESCRIPTION,
     NAME,
     REFERENCE_DISTRICT,
     SmearingLogTargetRegressor,
     build_model,
 )
-from src.post_model_check import extract_design_and_scale
-
 
 def _synthetic_dataset(n: int = 240, seed: int = 0) -> tuple[pd.DataFrame, pd.Series]:
     rng = np.random.default_rng(seed)
