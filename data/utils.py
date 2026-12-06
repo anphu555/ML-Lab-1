@@ -85,13 +85,12 @@ DUP_KEY = [
     "house_direction",
 ]
 
-# 6 cột đầu ra cuối cùng sau EDA 2:
+# 5 cột đầu ra cuối cùng sau EDA 2:
 # - Vẫn dùng đủ 10 cột RAW_USECOLS và 8 thuộc tính DUP_KEY trong lúc làm sạch/khử trùng lặp (EDA 1).
-# - Bổ sung EDA 2: tạo `has_project` từ `project_name`, rồi bỏ `ward_name`, `street_name`,
-#   `project_name`, `house_direction`, `published_at` và cột trùng `price` khỏi CSV sạch.
+# - Bổ sung EDA 2: bỏ `ward_name`, `street_name`, `project_name`, `house_direction`, `published_at`
+#   và cột trùng `price` khỏi CSV sạch.
 FINAL_COLUMNS = [
     "district_name",
-    "has_project",
     "area",
     "bedroom_count",
     "bathroom_count",

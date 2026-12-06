@@ -2,7 +2,7 @@
 
 Chỉ đọc 10 cột cần dùng từ `dataset/raw/<name>_raw.csv` và chạy tuần tự 8 bước làm sạch
 theo quy luật rút ra sau 2 vòng EDA (`docs/2. eda/eda_summary.md`), rồi xuất ra
-`dataset/processed/<name>.csv` (6 cột gọn gồm `has_project` và `price_billion`).
+`dataset/processed/<name>.csv` (5 cột gọn gồm `district_name`, `area`, `bedroom_count`, `bathroom_count`, `price_billion`).
 
 Thứ tự quy luật:
   [EDA 1] 1. Chọn 10 cột nguồn (`RAW_USECOLS`) & chuẩn hóa text (Unicode NFC, khoảng trắng, xóa ký tự ẩn).
@@ -12,7 +12,7 @@ Thứ tự quy luật:
   [EDA 1] 5. Chuẩn hóa `house_direction` về 10 nhãn chuẩn (TRƯỚC dedup để gom biến thể cùng hướng về 1 khóa).
   [EDA 1] 6. Khử trùng lặp theo 8 thuộc tính (`DUP_KEY`, không phân biệt hoa/thường), giữ tin mới nhất theo `published_at`.
   [EDA 1] 7. Kiểm tra tính nguyên, ép kiểu nullable `Int64` cho số phòng và tạo `price_billion = price / 1e9`.
-  [EDA 2] 8. Tạo cờ nhị phân `has_project` từ `project_name`, rồi bỏ các cột không dùng cho 5 model cơ bản
+  [EDA 2] 8. Bỏ các cột không dùng cho 5 model cơ bản
              (`ward_name`, `street_name`, `project_name`, `house_direction`, `published_at`, `price`) ở CSV đầu ra.
 
 Cách chạy:
@@ -159,10 +159,9 @@ def clean_dataframe(raw_df: pd.DataFrame, log=print) -> tuple[pd.DataFrame, dict
         df[col] = df[col].astype("Int64")
     df["price_billion"] = df["price"] / 1e9
 
-    # ── [EDA 2] Bước 8: Tạo `has_project` & rút gọn CSV đầu ra còn 6 cột ──────
+    # ── [EDA 2] Bước 8: Rút gọn CSV đầu ra còn 5 cột ─────────────────────────
     # Vẫn giữ đủ 8 thuộc tính đến hết bước 6 để dedup chính xác, sau đó mới loại
     # `ward_name`, `street_name`, `project_name`, `house_direction`, `published_at`, `price`.
-    df["has_project"] = df["project_name"].notna().astype("int64")
     df = df[FINAL_COLUMNS].reset_index(drop=True)
 
     for stage, n_drop in removed.items():
@@ -179,7 +178,7 @@ def clean_dataframe(raw_df: pd.DataFrame, log=print) -> tuple[pd.DataFrame, dict
 
 
 def validate_clean(df: pd.DataFrame, raw_rows: int, removed: dict[str, int]) -> None:
-    """Kiểm định nhất quán trên 6 cột đầu ra; nâng AssertionError ngay nếu có sai lệch."""
+    """Kiểm định nhất quán trên 5 cột đầu ra; nâng AssertionError ngay nếu có sai lệch."""
     expected_rows = raw_rows - sum(removed.values())
     if expected_rows != len(df):
         raise AssertionError(
@@ -191,8 +190,6 @@ def validate_clean(df: pd.DataFrame, raw_rows: int, removed: dict[str, int]) -> 
 
     if df["price_billion"].isna().any() or (df["price_billion"] <= 0).any():
         raise AssertionError("[check failed] price_billion contains NULL or <= 0")
-    if df["has_project"].isna().any() or not set(df["has_project"].unique()).issubset({0, 1}):
-        raise AssertionError("[check failed] has_project must contain only 0 or 1")
     if df["district_name"].isna().any() or _has_control_chars(df["district_name"]):
         raise AssertionError("[check failed] district_name contains NULL or control characters")
 
@@ -214,7 +211,7 @@ def validate_clean(df: pd.DataFrame, raw_rows: int, removed: dict[str, int]) -> 
 
 
 def run_preprocess(raw_csv: Path, out_csv: Path, log=print) -> dict:
-    """Đọc RAW CSV, chạy 8 bước làm sạch + kiểm định và ghi ra CLEAN CSV (6 cột)."""
+    """Đọc RAW CSV, chạy 8 bước làm sạch + kiểm định và ghi ra CLEAN CSV (5 cột)."""
     raw_csv, out_csv = Path(raw_csv).resolve(), Path(out_csv).resolve()
     if not raw_csv.exists():
         raise FileNotFoundError(f"raw csv not found: {raw_csv}")

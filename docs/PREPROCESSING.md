@@ -148,7 +148,7 @@ small tests.
 6. Normalize `house_direction` into the 10 canonical values **before** deduplication.
 7. Remove duplicates by the 8-attribute apartment key (case-insensitive on text fields, keep newest `published_at`, ties: higher price).
 8. Cast room counts to nullable integer (`Int64`) and compute `price_billion = price / 1e9`.
-9. **[EDA 2]** Derive binary `has_project` from `project_name`, drop unused columns (`ward_name`, `street_name`, `project_name`, `house_direction`, `published_at`, and duplicate `price`), run consistency checks, and write the compact 6-column processed CSV.
+9. **[EDA 2]** Drop unused columns (`ward_name`, `street_name`, `project_name`, `house_direction`, `published_at`, and duplicate `price`), run consistency checks, and write the compact 5-column processed CSV.
 
 ## Preprocessing decisions
 
@@ -257,11 +257,6 @@ The script runs a built-in self-test of these cases before processing.
   range (488-888 mVND/m²); the lower bound removes implausibly cheap entries.
 - `price_billion = price / 1e9` is the modelling target.
 
-### Derived feature
-
-- `has_project` (binary, 0/1) is derived in `data/loader.py` as
-  `project_name IS NOT NULL`. It is not stored in the processed table.
-
 ### Not done
 
 - No numeric imputation in preprocessing (models impute with `SimpleImputer`, fitted on train).
@@ -273,8 +268,7 @@ The script runs a built-in self-test of these cases before processing.
 
 After validating the cleaned dataset in `eda/eda_preprocessed.ipynb` (`docs/2. eda/eda_summary.md`), the following rules are **appended at export time (Step 9)** without altering Steps 1–8 above:
 
-- **Derive `has_project` during preprocessing:** compute `has_project = project_name.notna().astype(int)` immediately after deduplication (`loader.py` still keeps a fallback if reading an older CSV with `project_name`).
-- **Drop non-modeled / redundant columns on export:** `ward_name`, `street_name`, `project_name`, `house_direction`, `published_at`, and `price` are omitted from the final CSV because M1–M5 use only the 5 core features + `price_billion` (`ward_name`/`street_name`/`project_name` have extreme cardinality/missingness, `house_direction` has ~44.2% `Không rõ` and $\eta^2_{\log y} \approx 0.006$, and `price` duplicates `price_billion`).
+- **Drop non-modeled / redundant columns on export:** `ward_name`, `street_name`, `project_name`, `house_direction`, `published_at`, and `price` are omitted from the final CSV because M1–M5 use only the 4 core features + `price_billion` (`ward_name`/`street_name`/`project_name` have extreme cardinality/missingness, `house_direction` has ~44.2% `Không rõ` and $\eta^2_{\log y} \approx 0.006$, and `price` duplicates `price_billion`).
 - **Keep 8-attribute dedup before dropping:** `ward_name`, `street_name`, `project_name`, and `house_direction` **must still be read and used through Step 7**; removing them before dedup would falsely collapse ~28,800 distinct listings across different wards/streets/projects.
 - **Additional things intentionally NOT done in CSV (leakage prevention & real tail preservation):**
   - Do not trim the right tails of `area` or `price_billion` with IQR / `p99` rules (penthouses/luxury units are real market listings; handled via `log` transform in M2).
@@ -282,12 +276,11 @@ After validating the cleaned dataset in `eda/eda_preprocessed.ipynb` (`docs/2. e
 
 ## Output schema
 
-### Current [EDA 2] Final Schema (6 columns)
+### Current [EDA 2] Final Schema (5 columns)
 
 | Column | Type | Description |
 | --- | --- | --- |
 | `district_name` | string | District in Hanoi |
-| `has_project` | int64 | Binary flag (`1` if `project_name` present, `0` otherwise) |
 | `area` | float | Floor area in m² (`[15, 500]`) |
 | `bedroom_count` | Int64 | Number of bedrooms (`[1, 10]`, nullable) |
 | `bathroom_count` | Int64 | Number of bathrooms (`[1, 10]`, nullable) |

@@ -48,10 +48,9 @@ with left:
     area = st.slider("Area (m²)", 20, 300, 75)
     beds = st.slider("Bedrooms", 1, 5, 2)
     baths = st.slider("Bathrooms", 1, 5, 2)
-    has_project = st.checkbox("Part of a named project", value=True)
     X = pd.DataFrame([{
         "area": area, "bedroom_count": beds, "bathroom_count": baths,
-        "district_name": district, "has_project": int(has_project),
+        "district_name": district,
     }])
     pred = float(model(row.module).predict(X)[0])
     st.metric("Predicted price", f"{pred:.2f} tỷ VND", help=f"≈ {pred * 1000 / area:.1f} triệu/m²")

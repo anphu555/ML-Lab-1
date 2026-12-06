@@ -1,8 +1,8 @@
 """Đọc dữ liệu sạch (CSV) và chia tập Train/Test dùng chung cho 5 mô hình (M1-M5).
 
 File CSV sạch (`dataset/processed/vietnam_real_estates_clean.csv`) được tạo bởi
-`data/preprocess.py` với đúng 6 cột sau 2 vòng EDA:
-  - 5 biến đầu vào: `area`, `bedroom_count`, `bathroom_count`, `district_name`, `has_project`
+`data/preprocess.py` với đúng 5 cột sau 2 vòng EDA:
+  - 4 biến đầu vào: `area`, `bedroom_count`, `bathroom_count`, `district_name`
   - 1 biến mục tiêu: `price_billion` (tỷ VND)
 
 MỌI mô hình bắt buộc gọi `load_split()` để đánh giá công bằng trên cùng tập Train/Test 80/20 (`seed=42`).
@@ -26,21 +26,17 @@ SEED = 42
 TEST_SIZE = 0.2
 TARGET = "price_billion"
 
-# Hợp đồng 5 biến đầu vào dùng chung sau EDA 2 (đã bỏ `house_direction`, `ward_name`, `street_name`, `project_name`).
+# Hợp đồng 4 biến đầu vào dùng chung sau EDA 2 (đã bỏ `house_direction`, `ward_name`, `street_name`, `project_name`).
 NUMERIC = ["area", "bedroom_count", "bathroom_count"]
 CATEGORICAL = ["district_name"]
-BINARY = ["has_project"]
-FEATURES = NUMERIC + CATEGORICAL + BINARY
+FEATURES = NUMERIC + CATEGORICAL
 
 
 def load_clean() -> pd.DataFrame:
-    """Đọc bảng dữ liệu sạch CSV (`6` cột sau EDA 2); hỗ trợ tương thích ngược nếu CSV cũ còn `project_name`."""
+    """Đọc bảng dữ liệu sạch CSV (`5` cột sau EDA 2)."""
     if not CLEAN.exists():
         raise FileNotFoundError(f"{CLEAN} not found. Run `python data/preprocess.py` first.")
-    df = pd.read_csv(CLEAN, low_memory=False)
-    if "has_project" not in df.columns and "project_name" in df.columns:
-        df["has_project"] = df["project_name"].notna().astype(int)
-    return df
+    return pd.read_csv(CLEAN, low_memory=False)
 
 
 def load_split():

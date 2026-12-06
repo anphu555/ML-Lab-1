@@ -12,7 +12,7 @@ Pre-model diagnostics on the training split (see `eda/eda_preprocessed.ipynb` an
 
 ## 2. Target & Feature Specification
 
-All models share the 6-column input contract from `data/loader.py` (`X`) and target `price_billion` (`y`):
+All models share the 4-feature input contract from `data/loader.py` (`X`) and target `price_billion` (`y`):
 
 | Column | Role | Transformation in M2 | Notes |
 | --- | --- | --- | --- |
@@ -21,14 +21,13 @@ All models share the 6-column input contract from `data/loader.py` (`X`) and tar
 | `bedroom_count` | Numeric input | Median impute → $\ln(1 + \text{bed})$ → scale | Missing `9.97%` (Train); `log1p` selected via Train-only 5-fold CV (dampens extreme room outliers up to 42). |
 | `bathroom_count` | Numeric input | Median impute → $\ln(1 + \text{bath})$ → scale | Missing `15.52%` (Train); `log1p` selected via Train-only 5-fold CV (dampens extreme room outliers up to 30). |
 | `district_name` | Categorical input | One-Hot (`drop=["Nam Từ Liêm"]`, `min_frequency=50`) | Avoids M1's alphabetical `Ba Vì` ($n = 1$) reference trap (`VIF: 12,165 → 1.81`). |
-| `has_project` | Binary input | Passthrough ($0 / 1$) | Derived from `project_name IS NOT NULL` (`VIF = 1.009`, $\eta^2_{\log} = 0.0223$). |
-| `house_direction` | Categorical input | Dropped (`remainder="drop"`) | `44.2%` `"Không rõ"`, $\eta^2_{\log} = 0.0057$ (`< 0.6%` variance explained; removing 8 dummies changes CV $R^2_{\log}$ by only `-0.0011`). |
 
 Excluded columns from `vietnam_real_estates_clean.csv`:
 - `price` — exact multiple of target (`1e9 * price_billion`, data leakage).
 - `property_type_name`, `province_name` — constant across the Hanoi apartment scope (zero variance; dropped in `data/preprocess.py`).
-- `ward_name`, `street_name`, `project_name` — sparse / high-cardinality text excluded by `data/loader.py` (`project_name` is distilled into `has_project`).
-- `published_at` — excluded from the shared 6-column contract (`data/loader.py`, `src/post_model_check.py`, `src/app.py`) to keep M1–M5 directly comparable, though `+24.8%` temporal price drift is noted as a known limitation.
+- `ward_name`, `street_name`, `project_name` — sparse / high-cardinality text dropped after deduplication in `data/preprocess.py`.
+- `house_direction` — dropped after deduplication (`44.2%` `"Không rõ"`, $\eta^2_{\log} = 0.0057$).
+- `published_at` — excluded from the shared 4-feature contract (`data/loader.py`, `src/post_model_check.py`, `src/app.py`) to keep M1–M5 directly comparable, though `+24.8%` temporal price drift is noted as a known limitation.
 
 ---
 
@@ -39,14 +38,13 @@ Excluded columns from `vietnam_real_estates_clean.csv`:
 For apartment listing $i \in \{1, \dots, n\}$ with asking price $y_i = \text{price\_billion}_i > 0$:
 
 $$
-\ln(y_i) = \beta_0 + \beta_1 \ln(\text{area}_i) + \beta_2 \ln(1 + \text{bed}_i) + \beta_3 \ln(1 + \text{bath}_i) + \beta_4 \, \text{has\_project}_i + \sum_{d \in \mathcal{D} \setminus \{d_0\}} \gamma_d \, \mathbb{I}(\text{district}_i = d) + \varepsilon_i
+\ln(y_i) = \beta_0 + \beta_1 \ln(\text{area}_i) + \beta_2 \ln(1 + \text{bed}_i) + \beta_3 \ln(1 + \text{bath}_i) + \sum_{d \in \mathcal{D} \setminus \{d_0\}} \gamma_d \, \mathbb{I}(\text{district}_i = d) + \varepsilon_i
 $$
 
 where:
 - $\ln(y_i)$ is the natural logarithm of asking price in tỷ VND.
 - $\ln(\text{area}_i)$ is the natural logarithm of floor area in m² ($\text{area}_i > 0$).
 - $\text{bed}_i = \text{bedroom\_count}_i$ and $\text{bath}_i = \text{bathroom\_count}_i$ are median-imputed on the training split and transformed via $\ln(1 + x)$ (`log1p`) to dampen extreme outliers (up to 42 bedrooms / 30 bathrooms).
-- $\text{has\_project}_i \in \{0, 1\}$ indicates whether the listing belongs to a named residential project.
 - $d_0 = \text{"Nam Từ Liêm"}$ is the dropped reference category (most frequent district in Train). The set $\mathcal{D} \setminus \{d_0\}$ contains the 19 other districts with $\ge 50$ training rows plus 1 grouped `"infrequent"` dummy combining the 6 rare districts (`Mê Linh`, `Quốc Oai`, `Thường Tín`, `Sóc Sơn`, `Sơn Tây`, `Ba Vì`).
 - $\varepsilon_i$ is the zero-mean random error on the log scale with approximately constant variance $\text{Var}(\varepsilon_i \mid \mathbf{x}_i) = \sigma^2$.
 
@@ -56,7 +54,7 @@ where:
 
 ### 3.2 OLS Objective & Closed-Form Solution
 
-Let $\mathbf{x}_i \in \mathbb{R}^{p}$ be the encoded design vector (including the intercept $1$) and $\boldsymbol{\theta} = [\beta_0, \beta_1, \beta_2, \beta_3, \beta_4, \gamma_1, \dots, \gamma_K]^\top$. OLS estimates $\hat{\boldsymbol{\theta}}$ by minimizing the sum of squared residuals on the **training split** in log-space:
+Let $\mathbf{x}_i \in \mathbb{R}^{p}$ be the encoded design vector (including the intercept $1$) and $\boldsymbol{\theta} = [\beta_0, \beta_1, \beta_2, \beta_3, \gamma_1, \dots, \gamma_K]^\top$. OLS estimates $\hat{\boldsymbol{\theta}}$ by minimizing the sum of squared residuals on the **training split** in log-space:
 
 $$
 \hat{\boldsymbol{\theta}} = \arg\min_{\boldsymbol{\theta}} \sum_{i=1}^{n_{\text{train}}} \bigl(\ln y_i - \mathbf{x}_i^\top \boldsymbol{\theta}\bigr)^2 = (\mathbf{X}^\top \mathbf{X})^{-1}\mathbf{X}^\top \ln(\mathbf{y})
@@ -71,7 +69,7 @@ Because $\ln y_i - \widehat{\ln y_i} = \ln(y_i / \hat{y}_i) \approx (y_i - \hat{
 Exponentiating both sides yields a multiplicative pricing model in the original tỷ VND unit:
 
 $$
-y_i = e^{\beta_0} \cdot \text{area}_i^{\beta_1} \cdot (1 + \text{bed}_i)^{\beta_2} \cdot (1 + \text{bath}_i)^{\beta_3} \cdot e^{\beta_4 \text{has\_project}_i} \cdot \left(\prod_{d \in \mathcal{D} \setminus \{d_0\}} e^{\gamma_d \mathbb{I}(\text{district}_i = d)}\right) \cdot e^{\varepsilon_i}
+y_i = e^{\beta_0} \cdot \text{area}_i^{\beta_1} \cdot (1 + \text{bed}_i)^{\beta_2} \cdot (1 + \text{bath}_i)^{\beta_3} \cdot \left(\prod_{d \in \mathcal{D} \setminus \{d_0\}} e^{\gamma_d \mathbb{I}(\text{district}_i = d)}\right) \cdot e^{\varepsilon_i}
 $$
 
 Given $\widehat{\ln y_i} = \mathbf{x}_i^\top \hat{\boldsymbol{\theta}}$, two back-transformation options convert predictions back to tỷ VND (so MAE, RMSE, $R^2$, and MAPE are directly comparable across M1–M5):
@@ -113,7 +111,6 @@ Holding all other features fixed (on the unscaled equation):
 | `bedroom_count`, `bathroom_count` | Log–Lin ($f(x)=x$) | Adding $+1$ room changes price by exactly $(e^{\beta_j} - 1) \times 100\%$ (approximately $100\beta_j\%$ when $|\beta_j|$ is small). |
 | `log1p(bedroom_count)`, `log1p(bathroom_count)` | Log–Log1p ($f(x)=\ln(1+x)$) | A $1\%$ increase in $(1 + \text{rooms})$ changes price by approximately $\beta_j\%$. |
 | `district_name` dummy ($d$) | Log–Dummy | Compared to reference district `Nam Từ Liêm`, an apartment in district $d$ is priced $(e^{\gamma_d} - 1) \times 100\%$ higher/lower. |
-| `has_project` | Log–Dummy | Having a named project changes price by $(e^{\beta_4} - 1) \times 100\%$ compared to an unnamed listing. |
 
 ---
 

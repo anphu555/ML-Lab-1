@@ -12,7 +12,6 @@ EDA- and Train-CV-backed design choices (see docs/3. models/M2_log_target.md):
   extreme room typos (>10 rooms, up to 42) and improves 5-fold Train CV RMSE/R².
 - district_name: mode reference ("Nam Từ Liêm") + rare grouping (<50 Train rows)
   fixes M1's alphabetical Ba Vì (n=1) VIF=12,165 / leverage=1.0 trap.
-- has_project: clean 1-column binary signal (VIF = 1.009).
 - house_direction: dropped (44.2% "Không rõ", eta²_log = 0.0057).
 - Duan's smearing factor phi = mean(exp(e_train)) corrects Jensen's inequality
   retransformation bias for conditional mean predictions in tỷ VND.
@@ -24,12 +23,10 @@ from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
-from data.loader import BINARY
-
 NAME = "M2 Log-target OLS"
 DESCRIPTION = (
     "Log-target OLS with Duan smearing: log(area), median-imputed log1p(rooms), "
-    "mode-referenced & rare-grouped district one-hot, has_project (drops house_direction)."
+    "mode-referenced & rare-grouped district one-hot."
 )
 
 AREA_COL = ["area"]
@@ -103,7 +100,6 @@ def preprocessor() -> ColumnTransformer:
                 ),
                 DISTRICT_COL,
             ),
-            ("bin", "passthrough", BINARY),
         ],
         remainder="drop",
     )

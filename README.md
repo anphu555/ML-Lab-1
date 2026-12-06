@@ -68,7 +68,7 @@ Cleaning steps applied in order by [data/preprocess.py](data/preprocess.py) (see
 5. Canonicalize `house_direction` into 10 standard labels (`8` compass directions + `Không rõ` + `Khác`).
 6. Deduplicate on the 8-attribute apartment key (case-insensitive on text fields), keeping the newest `published_at` (tie-break: higher price).
 7. **[EDA 1]** Cast room counts to nullable integer (`Int64`) and compute `price_billion = price / 1e9`.
-8. **[EDA 2]** Derive `has_project` from `project_name`, drop non-modeled columns (`ward_name`, `street_name`, `project_name`, `house_direction`, `published_at`, and duplicate `price`), run consistency checks, and write the 6-column processed CSV.
+8. **[EDA 2]** Drop non-modeled columns (`ward_name`, `street_name`, `project_name`, `house_direction`, `published_at`, and duplicate `price`), run consistency checks, and write the 5-column processed CSV.
 
 Smoke test on a small subset (uses a separate `--name` and output folder):
 
@@ -79,20 +79,19 @@ python data/preprocess.py --name sample_clean --out-dir dataset/processed/_smoke
 
 ### Dataset Schema (Processed CSV)
 
-One row per cleaned Hanoi apartment listing (**6 columns** after EDA 1 cleaning and EDA 2 pruning; `ward_name`, `street_name`, `project_name`, and `house_direction` are still retained through step 6 for accurate deduplication before export):
+One row per cleaned Hanoi apartment listing (**5 columns** after EDA 1 cleaning and EDA 2 pruning; `ward_name`, `street_name`, `project_name`, and `house_direction` are still retained through step 6 for accurate deduplication before export):
 
 | Column | Type | Description |
 | --- | --- | --- |
 | `district_name` | string | District in Hanoi |
-| `has_project` | int64 | Binary flag (`1` if listing has a named project, `0` otherwise) |
 | `area` | float | Floor area in m² (`[15, 500]`) |
 | `bedroom_count` | Int64 | Number of bedrooms (`[1, 10]`, nullable) |
 | `bathroom_count` | Int64 | Number of bathrooms (`[1, 10]`, nullable) |
 | `price_billion` | float | **Modeling target:** `price / 1e9` in billion VND (`tỷ VND`) |
 
 **Shared modeling contract ([data/loader.py](data/loader.py)):**
-- Reads `dataset/processed/vietnam_real_estates_clean.csv` directly (keeps backward compatibility if an older CSV still contains `project_name`).
-- Exposes the single shared **80/20 train/test split (`seed = 42`)** on 5 input features (`area`, `bedroom_count`, `bathroom_count`, `district_name`, `has_project`) and target `price_billion`.
+- Reads `dataset/processed/vietnam_real_estates_clean.csv` directly.
+- Exposes the single shared **80/20 train/test split (`seed = 42`)** on 4 input features (`area`, `bedroom_count`, `bathroom_count`, `district_name`) and target `price_billion`.
 
 ---
 

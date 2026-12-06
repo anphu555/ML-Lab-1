@@ -8,7 +8,6 @@ Tài liệu này trình bày chuỗi 5 mô hình Linear Regression được xây
 
 - Impute giá trị thiếu bằng median cho `bedroom_count` (thiếu 9.88%) và `bathroom_count` (thiếu 15.47%).
 - Mã hóa One-Hot cho `district_name` với ngưỡng `min_frequency = 50` để tự động gom 5 huyện dưới 50 tin (Quốc Oai, Thường Tín, Sóc Sơn, Sơn Tây, Ba Vì) vào nhóm Other; chọn Nam Từ Liêm làm quận tham chiếu.
-- Giữ biến nhị phân `has_project` (1 nếu có tên dự án, 0 nếu thiếu) vì EDA cho thấy nhóm có tên dự án có giá trung vị cao hơn rõ rệt (6.84 tỷ so với 5.50 tỷ).
 - Không cắt thêm đuôi phải của `area` và `price_billion` bằng IQR hay p99 vì 91.6% tin trên 350 $\text{m}^2$ là penthouse/căn hộ siêu sang có thật thuộc các dự án lớn.
 
 ## 2. Chi tiết 5 mô hình và lý do lựa chọn biến đổi
@@ -17,7 +16,7 @@ Tài liệu này trình bày chuỗi 5 mô hình Linear Regression được xây
 
 Công thức:
 $$
-\text{price\_billion} = b_0 + b_1 \cdot \text{area} + b_2 \cdot \text{bedroom\_count} + b_3 \cdot \text{bathroom\_count} + b_4 \cdot \text{has\_project} + \sum_{k} c_k \cdot \text{district}_k
+\text{price\_billion} = b_0 + b_1 \cdot \text{area} + b_2 \cdot \text{bedroom\_count} + b_3 \cdot \text{bathroom\_count} + \sum_{k} c_k \cdot \text{district}_k
 $$
 (Trong đó $\text{district}_k$ là các biến giả One-Hot của `district_name` với quận tham chiếu Nam Từ Liêm; hàm mục tiêu tối thiểu hóa tổng bình phương sai số $\sum_{i} (y_i - \hat{y}_i)^2$.)
 
@@ -30,7 +29,7 @@ Lý do sử dụng và giải thích:
 
 Công thức:
 $$
-\log(\text{price\_billion}) = b_0 + b_1 \cdot \log(\text{area}) + b_2 \cdot \operatorname{log1p}(\text{bedroom\_count}) + b_3 \cdot \operatorname{log1p}(\text{bathroom\_count}) + b_4 \cdot \text{has\_project} + \sum_{k} c_k \cdot \text{district}_k
+\log(\text{price\_billion}) = b_0 + b_1 \cdot \log(\text{area}) + b_2 \cdot \operatorname{log1p}(\text{bedroom\_count}) + b_3 \cdot \operatorname{log1p}(\text{bathroom\_count}) + \sum_{k} c_k \cdot \text{district}_k
 $$
 Quy đổi ngược khi dự báo về tỷ đồng bằng Duan's Smearing:
 $$
@@ -40,14 +39,14 @@ $$
 
 Lý do sử dụng và giải thích:
 - Xử lý lệch phân phối và phương sai không đồng nhất: kết quả EDA cho thấy lấy $\log(\text{price\_billion})$ làm giảm độ lệch skewness từ $7.60$ xuống còn $0.66$, đồng thời thu hẹp hiện tượng hình phễu, giúp phần dư tiến gần hơn tới giả định của hồi quy tuyến tính.
-- Phù hợp với bản chất kinh tế của bất động sản: khi lấy log biến mục tiêu, mô hình chuyển từ quan hệ cộng tính sang quan hệ nhân tính. Điều này hợp lý hơn thực tế vì yếu tố vị trí (quận) hay việc thuộc dự án thường nhân một tỷ lệ phần trăm lên giá trị căn hộ, chứ không chỉ cộng một khoản tiền cố định như nhau cho cả căn nhỏ lẫn căn lớn.
+- Phù hợp với bản chất kinh tế của bất động sản: khi lấy log biến mục tiêu, mô hình chuyển từ quan hệ cộng tính sang quan hệ nhân tính. Điều này hợp lý hơn thực tế vì yếu tố vị trí (quận) thường nhân một tỷ lệ phần trăm lên giá trị căn hộ, chứ không chỉ cộng một khoản tiền cố định như nhau cho cả căn nhỏ lẫn căn lớn.
 - Dễ diễn giải theo độ co giãn: biểu đồ scatter ở thang log-log thẳng hơn rõ rệt so với thang gốc. Hệ số của $\log(\text{area})$ mang ý nghĩa kinh tế trực quan là độ co giãn của giá theo diện tích (khi diện tích tăng 1% thì giá căn hộ tăng trung bình bao nhiêu phần trăm). Với số phòng ngủ và phòng tắm, dùng $\operatorname{log1p}$ để giữ cùng thang tỷ lệ và giảm tác động của các căn có rất nhiều phòng.
 
 ### M3 - Log-Log OLS kết hợp biến tương tác ($\log(\text{area}) \times \text{district\_name}$)
 
 Công thức:
 $$
-\log(\text{price\_billion}) = b_0 + b_1 \cdot \log(\text{area}) + b_2 \cdot \operatorname{log1p}(\text{bedroom\_count}) + b_3 \cdot \operatorname{log1p}(\text{bathroom\_count}) + b_4 \cdot \text{has\_project} + \sum_{k} c_k \cdot \text{district}_k + \sum_{k} d_k \cdot \log(\text{area}) \cdot \text{district}_k
+\log(\text{price\_billion}) = b_0 + b_1 \cdot \log(\text{area}) + b_2 \cdot \operatorname{log1p}(\text{bedroom\_count}) + b_3 \cdot \operatorname{log1p}(\text{bathroom\_count}) + \sum_{k} c_k \cdot \text{district}_k + \sum_{k} d_k \cdot \log(\text{area}) \cdot \text{district}_k
 $$
 Quy đổi ngược khi dự báo về tỷ đồng bằng Duan's Smearing:
 $$
@@ -64,7 +63,7 @@ Lý do sử dụng và giải thích:
 Công thức:
 Chuẩn hóa toàn bộ đặc trưng đầu vào bằng `StandardScaler` trên tập Train (ký hiệu $z(\cdot)$):
 $$
-\log(\text{price\_billion}) = b_0 + b_1 \cdot z(\log(\text{area})) + b_2 \cdot z(\operatorname{log1p}(\text{bedroom\_count})) + b_3 \cdot z(\operatorname{log1p}(\text{bathroom\_count})) + b_4 \cdot z(\text{has\_project}) + \sum_{k} c_k \cdot z(\text{district}_k) + \sum_{k} d_k \cdot z(\log(\text{area}) \cdot \text{district}_k)
+\log(\text{price\_billion}) = b_0 + b_1 \cdot z(\log(\text{area})) + b_2 \cdot z(\operatorname{log1p}(\text{bedroom\_count})) + b_3 \cdot z(\operatorname{log1p}(\text{bathroom\_count})) + \sum_{k} c_k \cdot z(\text{district}_k) + \sum_{k} d_k \cdot z(\log(\text{area}) \cdot \text{district}_k)
 $$
 Hàm mục tiêu tối ưu (phạt $L_2$):
 $$
@@ -84,7 +83,7 @@ Lý do sử dụng và giải thích:
 Công thức:
 Chuẩn hóa toàn bộ đặc trưng đầu vào bằng `StandardScaler` trên tập Train (ký hiệu $z(\cdot)$):
 $$
-\log(\text{price\_billion}) = b_0 + b_1 \cdot z(\log(\text{area})) + b_2 \cdot z(\operatorname{log1p}(\text{bedroom\_count})) + b_3 \cdot z(\operatorname{log1p}(\text{bathroom\_count})) + b_4 \cdot z(\text{has\_project}) + \sum_{k} c_k \cdot z(\text{district}_k) + \sum_{k} d_k \cdot z(\log(\text{area}) \cdot \text{district}_k)
+\log(\text{price\_billion}) = b_0 + b_1 \cdot z(\log(\text{area})) + b_2 \cdot z(\operatorname{log1p}(\text{bedroom\_count})) + b_3 \cdot z(\operatorname{log1p}(\text{bathroom\_count})) + \sum_{k} c_k \cdot z(\text{district}_k) + \sum_{k} d_k \cdot z(\log(\text{area}) \cdot \text{district}_k)
 $$
 Hàm mục tiêu tối ưu (phạt $L_1$):
 $$

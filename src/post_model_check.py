@@ -4,7 +4,7 @@ Nguồn dữ liệu mặc định:
     dataset/processed/vietnam_real_estates_clean.csv
 
 Chức năng:
-    1. Đọc trực tiếp file dữ liệu, tự tạo cột `has_project`, parse `published_at` và chia
+    1. Đọc trực tiếp file dữ liệu, parse `published_at` (nếu có) và chia
        Train/Test (80/20, seed=42) mà không phụ thuộc vào `data/loader.py`.
     2. Tải mô hình đã lưu ở `src/weights/<module>.joblib` (hoặc fit mới với `--refit`).
     3. Kiểm định các giả định Gauss-Markov (#2-#5) trên phần dư của tập Train:
@@ -66,7 +66,6 @@ MODEL_FEATURES = [
     "bedroom_count",
     "bathroom_count",
     "district_name",
-    "has_project",
 ]
 ALL_MODEL_MODULES = ["m1_ols", "m2_log_target", "m3_poly", "m4_ridge", "m5_lasso"]
 
@@ -91,8 +90,6 @@ def load_split_from_data(data_path: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
         df["published_at"] = pd.to_datetime(df["published_at"], format="mixed", errors="coerce")
     if TARGET not in df.columns and "price" in df.columns:
         df[TARGET] = df["price"] / 1e9
-    if "has_project" not in df.columns and "project_name" in df.columns:
-        df["has_project"] = df["project_name"].notna().astype(int)
 
     train_idx, test_idx = train_test_split(df.index, test_size=TEST_SIZE, random_state=SEED)
     df_train = df.loc[train_idx].copy()
@@ -309,7 +306,6 @@ def diagnose_model(
         ("area", df_train["area"]),
         ("bedroom_count", df_train["bedroom_count"]),
         ("bathroom_count", df_train["bathroom_count"]),
-        ("has_project", df_train["has_project"]),
     ]
     if has_time:
         start_date = df_train["published_at"].min()
@@ -365,7 +361,7 @@ def diagnose_model(
                 row["project_name"] if pd.notna(row.get("project_name"))
                 else (
                     row["ward_name"] if pd.notna(row.get("ward_name"))
-                    else ("Có dự án" if row.get("has_project") == 1 else "Không dự án")
+                    else "-"
                 )
             )
             top_influential.append({
@@ -525,11 +521,18 @@ def diagnose_model(
         axes[2].set_ylabel(f"Phần dư ({scale_name})")
         axes[2].legend(fontsize=8)
     else:
-        tmp_hp = pd.DataFrame({"has_project": df_train["has_project"].astype(str).to_numpy(), "resid": resid})
-        sns.boxplot(data=tmp_hp, x="has_project", y="resid", order=["0", "1"], showfliers=False, ax=axes[2], color="#8172B2")
+        tmp_bed = pd.DataFrame({
+            "bedroom_count": df_train["bedroom_count"].fillna(-1).astype(int).astype(str).to_numpy(),
+            "resid": resid,
+        })
+        tmp_bed["bedroom_count"] = tmp_bed["bedroom_count"].replace("-1", "NaN")
+        bed_order = [str(k) for k in range(1, 6) if str(k) in set(tmp_bed["bedroom_count"])]
+        if "NaN" in set(tmp_bed["bedroom_count"]):
+            bed_order.append("NaN")
+        sns.boxplot(data=tmp_bed, x="bedroom_count", y="resid", order=bed_order, showfliers=False, ax=axes[2], color="#8172B2")
         axes[2].axhline(0.0, color="crimson", ls="--", lw=1.2)
-        axes[2].set_title(f"Phần dư theo has_project\nDurbin–Watson = {dw_time:.3f}")
-        axes[2].set_xlabel("has_project (0 = Không, 1 = Có)")
+        axes[2].set_title(f"Phần dư theo số phòng ngủ\nDurbin–Watson = {dw_time:.3f}")
+        axes[2].set_xlabel("bedroom_count")
         axes[2].set_ylabel(f"Phần dư ({scale_name})")
 
     plt.tight_layout()
@@ -601,7 +604,7 @@ def write_post_report(res: dict, out_path: Path) -> None:
         (
             f"| **GM #4: $Cov(x_j, \\epsilon)=0$** | Spearman(area, e) / Spearman(days, e) | area: `{res['feature_resid_corr_gm4']['area']['spearman']:+.4f}`, time: `{res['feature_resid_corr_gm4']['days_since_start']['spearman']:+.4f}` |"
             if "days_since_start" in res["feature_resid_corr_gm4"]
-            else f"| **GM #4: $Cov(x_j, \\epsilon)=0$** | Spearman(area, e) / Spearman(has_project, e) | area: `{res['feature_resid_corr_gm4']['area']['spearman']:+.4f}`, has_project: `{res['feature_resid_corr_gm4']['has_project']['spearman']:+.4f}` |"
+            else f"| **GM #4: $Cov(x_j, \\epsilon)=0$** | Spearman(area, e) / Spearman(bedroom_count, e) | area: `{res['feature_resid_corr_gm4']['area']['spearman']:+.4f}`, bedroom: `{res['feature_resid_corr_gm4']['bedroom_count']['spearman']:+.4f}` |"
         ),
         f"| **GM #5: Phần dư chuẩn** | Skewness, Excess Kurtosis, Jarque–Bera, % $\\|z\\| > 3$ | skew=**{gm5['resid_skew']:.3f}**, kurt=**{gm5['resid_excess_kurtosis']:.2f}**, JB p={gm5['jarque_bera_p']:.2e}, `|z|>3`: **{gm5['pct_abs_z_gt_3']}%** |\n",
     ]

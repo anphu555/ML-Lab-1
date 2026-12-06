@@ -11,10 +11,10 @@ from sklearn.linear_model import LinearRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from data.loader import BINARY, CATEGORICAL, NUMERIC
+from data.loader import CATEGORICAL, NUMERIC
 
 NAME = "M1 OLS baseline"
-DESCRIPTION = "Plain linear regression: median-imputed, scaled numerics, one-hot categoricals, has_project."
+DESCRIPTION = "Plain linear regression: median-imputed, scaled numerics, one-hot district_name."
 
 
 def preprocessor() -> ColumnTransformer:
@@ -26,7 +26,6 @@ def preprocessor() -> ColumnTransformer:
         ]), NUMERIC),
         # drop="first" avoids the dummy-variable trap so coefficients are interpretable
         ("cat", OneHotEncoder(drop="first", handle_unknown="ignore"), CATEGORICAL),
-        ("bin", "passthrough", BINARY),
     ])
 
 

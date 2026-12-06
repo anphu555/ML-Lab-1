@@ -33,7 +33,6 @@ def _synthetic_dataset(n: int = 240, seed: int = 0) -> tuple[pd.DataFrame, pd.Se
     baths = rng.integers(1, 4, size=n).astype(float)
     beds[rng.random(n) < 0.1] = np.nan
     baths[rng.random(n) < 0.15] = np.nan
-    has_project = rng.integers(0, 2, size=n)
 
     district_bonus = np.where(np.array(districts) == "Cầu Giấy", 0.2, 0.0)
     log_price = (
@@ -41,7 +40,6 @@ def _synthetic_dataset(n: int = 240, seed: int = 0) -> tuple[pd.DataFrame, pd.Se
         + 1.0 * np.log(area)
         + 0.12 * np.log1p(np.nan_to_num(beds, nan=2.0))
         + 0.10 * np.log1p(np.nan_to_num(baths, nan=2.0))
-        + 0.08 * has_project
         + district_bonus
         + rng.normal(0.0, 0.15, size=n)
     )
@@ -51,7 +49,6 @@ def _synthetic_dataset(n: int = 240, seed: int = 0) -> tuple[pd.DataFrame, pd.Se
         "bathroom_count": baths,
         "district_name": districts,
         "house_direction": directions,
-        "has_project": has_project,
     })[FEATURES]
     y = pd.Series(np.exp(log_price), name="price_billion")
     return X, y
@@ -85,7 +82,6 @@ def test_fit_predict_handles_missing_unseen_and_extreme_area():
             "bathroom_count": np.nan,
             "district_name": "Quận Mới Chưa Thấy",
             "house_direction": "Đông Nam",
-            "has_project": 1,
         },
         {
             "area": 10_000.0,
@@ -93,7 +89,6 @@ def test_fit_predict_handles_missing_unseen_and_extreme_area():
             "bathroom_count": 2.0,
             "district_name": REFERENCE_DISTRICT,
             "house_direction": "Không rõ",
-            "has_project": 0,
         },
     ])[FEATURES]
     preds = model.predict(X_new)

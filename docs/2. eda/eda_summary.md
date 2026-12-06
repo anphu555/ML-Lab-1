@@ -43,7 +43,7 @@ Trình tự 2 vòng:
   - Lấy log(price_billion) giảm skew từ 7.60 xuống 0.66; scatter thang log-log thẳng hơn và ổn định phương sai hơn.
 - Đánh giá biến phân loại:
   - district_name (26 quận/huyện) phân tách đơn giá/m2 và độ dốc area -> price rất mạnh; 5 huyện dưới 50 tin (Quốc Oai 34, Thường Tín 8, Sóc Sơn 5, Sơn Tây 2, Ba Vì 1) chỉ chiếm 50 dòng (0.045%).
-  - ward_name (209), street_name (674), project_name (966) quá nhiều nhãn hiếm cho 5 model cơ bản; riêng project_name tách giá rõ giữa nhóm có tên dự án và nhóm thiếu (median 6.84 vs 5.50 tỷ).
+  - ward_name (209), street_name (674), project_name (966) quá nhiều nhãn hiếm và missing cao cho 5 model cơ bản nên chỉ giữ trong bước khử trùng lặp rồi loại bỏ.
   - house_direction đã chuẩn hóa còn 9 nhãn nhưng 44.15% là Không rõ và chênh lệch giá giữa các hướng gần như bằng 0.
 
 ## 4. Quy luật tiền xử lý tổng hợp sau 2 lần EDA (theo đúng thứ tự thực hiện)
@@ -56,12 +56,11 @@ Trình tự 2 vòng:
 6. [EDA 1] Chuẩn hóa house_direction về 10 nhãn chuẩn (8 hướng chính, Không rõ, Khác; thiếu hoặc mâu thuẫn gán Không rõ), chạy trước dedup để gom các biến thể cùng hướng về chung một khóa.
 7. [EDA 1] Khử trùng lặp theo 8 thuộc tính (district_name, ward_name, street_name, project_name, area, bedroom_count, bathroom_count, house_direction; không phân biệt hoa/thường trên text), giữ tin mới nhất theo published_at (hòa thì lấy giá cao hơn).
 8. [EDA 1] Kiểm tra tính nguyên, ép kiểu nullable Int64 cho bedroom_count và bathroom_count; tạo biến mục tiêu price_billion = price / 1e9.
-9. [EDA 2] Tạo biến nhị phân has_project (1 nếu project_name không rỗng, 0 nếu thiếu) sau bước khử trùng lặp.
-10. [EDA 2] Loại bỏ cột không dùng khỏi CSV đầu ra: bỏ ward_name, street_name, project_name, house_direction, published_at và cột trùng price; giữ đúng 6 cột cuối cùng: district_name, has_project, area, bedroom_count, bathroom_count, price_billion.
-11. [EDA 2] Quy tắc không làm ở CSV (chuyển vào pipeline fit trên Train để tránh Data Leakage): không cắt thêm đuôi phải thật của area và price_billion bằng IQR/p99, không impute số phòng và không gộp cứng 5 huyện dưới 50 tin trong CSV.
+9. [EDA 2] Loại bỏ cột không dùng khỏi CSV đầu ra: bỏ ward_name, street_name, project_name, house_direction, published_at và cột trùng price; giữ đúng 5 cột cuối cùng: district_name, area, bedroom_count, bathroom_count, price_billion.
+10. [EDA 2] Quy tắc không làm ở CSV (chuyển vào pipeline fit trên Train để tránh Data Leakage): không cắt thêm đuôi phải thật của area và price_billion bằng IQR/p99, không impute số phòng và không gộp cứng 5 huyện dưới 50 tin trong CSV.
 
 ## 5. Kết luận chốt cho Linear Regression (M1-M5)
 
 - Target: price_billion (M1 dùng thang gốc làm baseline; M2 trở đi dùng log(price_billion) kèm Duan's Smearing).
-- Input (5 biến): area (log(area) ở M2; đa thức/tương tác area x district_name ở M3), bedroom_count và bathroom_count (impute median trên Train, log1p ở M2, kiểm soát đa cộng tuyến qua Ridge M4 và Lasso M5), district_name (One-Hot trên Train với min_frequency=50, mốc tham chiếu Nam Từ Liêm), has_project.
+- Input (4 biến): area (log(area) ở M2; đa thức/tương tác area x district_name ở M3), bedroom_count và bathroom_count (impute median trên Train, log1p ở M2, kiểm soát đa cộng tuyến qua Ridge M4 và Lasso M5), district_name (One-Hot trên Train với min_frequency=50, mốc tham chiếu Nam Từ Liêm).
 - published_at không đưa vào bộ feature tĩnh, ghi nhận là giới hạn time drift và hướng mở rộng sau.

@@ -72,9 +72,8 @@ def test_direction_canonicalized_before_case_insensitive_dedup_and_eda2_columns_
     df, rep = _clean([older, newer])
     assert rep["removed"]["duplicate key (keep newest)"] == 1
     assert len(df) == 1
-    assert df.loc[0, "has_project"] == 1
     assert df.loc[0, "price_billion"] == pytest.approx(3.8)
-    for dropped in ("ward_name", "street_name", "project_name", "house_direction", "published_at", "price"):
+    for dropped in ("ward_name", "street_name", "project_name", "has_project", "house_direction", "published_at", "price"):
         assert dropped not in df.columns
     validate_clean(df, rep["raw_rows"], rep["removed"])
 
@@ -85,7 +84,6 @@ def test_unparseable_published_at_handled_and_non_integer_count_fails():
         {"district_name": "B", "project_name": None, "published_at": None},
     ])
     assert str(df["bedroom_count"].dtype) == "Int64"
-    assert sorted(df["has_project"].tolist()) == [0, 1]
     validate_clean(df, rep["raw_rows"], rep["removed"])
 
     with pytest.raises(AssertionError, match="non-integer"):
@@ -105,11 +103,6 @@ def test_validate_clean_catches_bad_rows():
     bad_ppm2.loc[0, "price_billion"] = 999.0
     with pytest.raises(AssertionError, match="price/m2"):
         validate_clean(bad_ppm2, rep["raw_rows"], rep["removed"])
-
-    bad_hp = df.copy()
-    bad_hp.loc[0, "has_project"] = 2
-    with pytest.raises(AssertionError, match="has_project"):
-        validate_clean(bad_hp, rep["raw_rows"], rep["removed"])
 
     with pytest.raises(AssertionError, match="mismatch"):
         validate_clean(df, rep["raw_rows"] + 1, rep["removed"])
@@ -139,5 +132,5 @@ def test_run_preprocess_csv_to_csv_and_loader_reads_it(tmp_path, monkeypatch):
     loaded = loader.load_clean()
     assert len(loaded) == 2
     assert "house_direction" not in loader.FEATURES
-    assert len(loader.FEATURES) == 5
-    assert sorted(loaded["has_project"].tolist()) == [0, 1]
+    assert "has_project" not in loader.FEATURES
+    assert len(loader.FEATURES) == 4

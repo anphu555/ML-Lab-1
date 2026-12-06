@@ -11,8 +11,8 @@ Thư mục này được tối giản còn đúng **4 file code** với vai trò
 | --- | --- |
 | `utils.py` | Hằng số dùng chung (`NUMERIC_BOUNDS`, `PRICE_PER_M2_BOUNDS`, `DUP_KEY`, `FINAL_COLUMNS`, ...) và hàm chuẩn hóa thuần Python `normalize_text()`, `normalize_direction()`, `self_test()`. |
 | `download_raw.py` | Bước mạng (duy nhất dùng DuckDB `httpfs`): lọc phạm vi `Hà Nội` + `Căn hộ chung cư` từ 10 shard Parquet trên Hugging Face và xuất thẳng ra `dataset/raw/<name>_raw.csv`. |
-| `preprocess.py` | Bước làm sạch offline (thuần `pandas`, không DuckDB): đọc 10 cột cần thiết từ `dataset/raw/<name>_raw.csv`, chạy 7 bước làm sạch [EDA 1] + 1 bước rút gọn [EDA 2] (tạo `has_project`, bỏ `ward_name`/`street_name`/`project_name`/`house_direction`/`published_at`/`price`), xuất `dataset/processed/<name>.csv` (6 cột gọn gồm `has_project` và `price_billion`). |
-| `loader.py` | Đọc trực tiếp `dataset/processed/vietnam_real_estates_clean.csv` (6 cột, hỗ trợ tương thích ngược nếu CSV còn `project_name`), chia cố định 80/20 (`seed=42`) trên 5 biến đầu vào (`area`, `bedroom_count`, `bathroom_count`, `district_name`, `has_project`) qua `load_clean()` và `load_split()`. |
+| `preprocess.py` | Bước làm sạch offline (thuần `pandas`, không DuckDB): đọc 10 cột cần thiết từ `dataset/raw/<name>_raw.csv`, chạy 7 bước làm sạch [EDA 1] + 1 bước rút gọn [EDA 2] (bỏ `ward_name`/`street_name`/`project_name`/`house_direction`/`published_at`/`price`), xuất `dataset/processed/<name>.csv` (5 cột gọn: `district_name`, `area`, `bedroom_count`, `bathroom_count`, `price_billion`). |
+| `loader.py` | Đọc trực tiếp `dataset/processed/vietnam_real_estates_clean.csv` (5 cột), chia cố định 80/20 (`seed=42`) trên 4 biến đầu vào (`area`, `bedroom_count`, `bathroom_count`, `district_name`) qua `load_clean()` và `load_split()`. |
 
 ## Quick Start
 
