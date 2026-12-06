@@ -31,9 +31,3 @@ class M1BaselineModel(BaseLinearRegressionModel):
                 handle_unknown="infrequent_if_exist",
             ), CATEGORICAL),
         ])
-
-
-# Tương thích với script train_all.py
-NAME = M1BaselineModel.name
-DESCRIPTION = M1BaselineModel.description
-build_model = M1BaselineModel

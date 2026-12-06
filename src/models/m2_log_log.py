@@ -41,9 +41,3 @@ class M2LogLogModel(BaseLinearRegressionModel):
                 handle_unknown="infrequent_if_exist",
             ), ["district_name"]),
         ])
-
-
-# Tương thích với script train_all.py
-NAME = M2LogLogModel.name
-DESCRIPTION = M2LogLogModel.description
-build_model = M2LogLogModel

@@ -113,7 +113,7 @@ Training writes unified train/test metrics (**MAE, MSE, RMSE, R², MAPE%**) in b
 ### 4. Run the Streamlit App
 
 ```bash
-# Launch interactive price predictor & model comparison UI (requires train_all outputs)
+# Launch interactive price predictor & model comparison UI (requires trained weights in src/weights/ and src/metrics.csv)
 streamlit run src/app.py
 ```
 
@@ -139,16 +139,19 @@ ML-Lab-1/
 ├── eda/
 │   ├── eda_raw.ipynb                  # Round 1: 4-layer EDA on raw CSV (303,589 × 19)
 │   ├── eda_preprocessed.ipynb         # Round 2: 4-layer EDA on 11-col cleaned CSV (111,402 × 11)
-│   ├── eda_preprocessed_2.ipynb       # Final EDA on pruned 6-col dataset for M1–M5 (111,402 × 6)
+│   ├── eda_preprocessed_2.ipynb       # Final EDA on pruned 5-col dataset for M1–M5 (111,402 × 5)
 │   └── README.md                      # EDA folder guide
 ├── src/
 │   ├── models/
-│   │   ├── m1_ols.py                  # Model 1: baseline
-│   │   ├── m2_log_log.py              # Model 2: Log-log
+│   │   ├── abstract.py                # BaseLinearRegressionModel abstract class
+│   │   ├── m1_baseline.py             # Model 1: Baseline OLS
+│   │   ├── m2_log_log.py              # Model 2: Log-Log OLS with Duan's Smearing
+│   │   └── README.md                  # Model architecture & guide for M3–M5
+│   ├── training_notebook/             # Jupyter notebooks for training & evaluation
+│   │   ├── m1_baseline.ipynb          # Train & evaluate M1
+│   │   └── m2_log_log.ipynb           # Train & evaluate M2
 │   ├── weights/                       # Saved trained model artifacts (*.joblib)
 │   ├── evaluate.py                    # Shared regression metrics (MAE, MSE, RMSE, R², MAPE%)
-│   ├── train_all.py                   # CLI trainer (--model all|<name>) -> src/metrics.csv & weights
-│   ├── post_model_check.py            # Post-model Gauss–Markov & influence diagnostics
 │   ├── metrics.csv                    # Train/test benchmark comparison table
 │   └── app.py                         # Streamlit interactive price predictor
 ├── tests/                             # Test folder
