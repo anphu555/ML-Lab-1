@@ -146,11 +146,13 @@ ML-Lab-1/
 │   │   ├── abstract.py                # BaseLinearRegressionModel abstract class
 │   │   ├── m1_baseline.py             # Model 1: Baseline OLS
 │   │   ├── m2_log_log.py              # Model 2: Log-Log OLS with Duan's Smearing
+│   │   ├── m3_interaction.py          # Model 3: Log-Log + area × district interaction
 │   │   ├── m4_polynomial.py           # Model 4: Log-Log Polynomial OLS (deg-2 log(area) + area × district) with Duan's Smearing
-│   │   └── README.md                  # Model architecture & guide for M3–M5
+│   │   └── README.md                  # Model architecture & guide for M4–M5
 │   ├── training_notebook/             # Jupyter notebooks for training & evaluation
 │   │   ├── m1_baseline.ipynb          # Train & evaluate M1
 │   │   ├── m2_log_log.ipynb           # Train & evaluate M2
+│   │   └── m3_interaction.ipynb       # Train & evaluate M3
 │   │   └── m4_polynomial.ipynb        # Train & evaluate M4
 │   ├── weights/                       # Saved trained model artifacts (*.joblib)
 │   ├── evaluate.py                    # Shared regression metrics (MAE, MSE, RMSE, R², MAPE%)
