@@ -5,6 +5,7 @@ from data.loader import FEATURES
 from src.models.abstract import BaseLinearRegressionModel
 from src.models.m1_baseline import M1BaselineModel
 from src.models.m2_log_log import M2LogLogModel
+from src.models.m3_interaction import M3InteractionModel
 
 
 def _synthetic_dataset(n: int = 240, seed: int = 0) -> tuple[pd.DataFrame, pd.Series]:
@@ -59,7 +60,7 @@ def test_m1_and_m2_inherit_abstract_and_fit_predict(tmp_path):
         },
     ])[FEATURES]
 
-    for cls in (M1BaselineModel, M2LogLogModel):
+    for cls in (M1BaselineModel, M2LogLogModel, M3InteractionModel):
         model = cls()
         assert isinstance(model, BaseLinearRegressionModel)
         model.fit(X, y)
@@ -93,3 +94,18 @@ def test_m2_duan_smearing_matches_manual_calculation():
     assert model.smearing_factor_ >= 1.0
     np.testing.assert_allclose(model.smearing_factor_, expected_phi)
     np.testing.assert_allclose(model.predict(X), np.exp(log_pred) * expected_phi)
+
+
+def test_m3_adds_area_district_interaction_terms():
+    X, y = _synthetic_dataset()
+    model = M3InteractionModel().fit(X, y)
+
+    coefs = model.get_coefficients()
+    district_terms = [name for name in coefs.index if name.startswith("district__")]
+    interaction_terms = [name for name in coefs.index if " x " in name]
+
+    assert model.use_log_target is True
+    assert len(district_terms) > 0
+    assert len(interaction_terms) == len(district_terms)
+    assert all("log_area__area" in name for name in interaction_terms)
+    assert model.smearing_factor_ >= 1.0

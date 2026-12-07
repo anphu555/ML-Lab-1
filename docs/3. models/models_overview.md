@@ -37,9 +37,15 @@ Lý do sử dụng và giải thích:
 
 Xem ở [M2 log_log](M2_log_log.md)
 
+### M3 - Log-Log + tương tác diện tích × quận
+
+Xem ở [M3 interaction](M3_interaction.md)
+
+
 ## 3. Tóm tắt mạch phát triển từ M1 đến M5
 
 | Mô hình | Thay đổi chính so với mô hình trước | Vấn đề từ EDA được giải quyết |
 | :--- | :--- | :--- |
 | M1 Baseline | Không biến đổi | Tạo mốc so sánh ban đầu bằng đơn vị tiền trực tiếp |
 | M2 Log-Log | Lấy $\log(\text{price\_billion})$, $\log(\text{area})$, $\operatorname{log1p}(\text{bedroom\_count})$, $\operatorname{log1p}(\text{bathroom\_count})$ | Giảm độ lệch price, thể hiện tuyến tính rõ hơn ở các input |
+| M3 Interaction | Thêm tương tác $\log(\text{area}) \times \text{district}_k$ | Cho phép độ dốc diện tích - giá khác nhau theo quận |
