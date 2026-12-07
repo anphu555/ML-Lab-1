@@ -1,9 +1,9 @@
-"""Model 4 — Log-Log OLS kết hợp tương tác giữa diện tích và quận.
+"""Model 4 — Log-Log OLS kết hợp đa thức bậc 2 theo diện tích và tương tác diện tích - quận.
 
 Công thức:
-    log(price_billion) = b0 + b1 * log(area) + b2 * log1p(bedroom_count)
-                         + b3 * log1p(bathroom_count) + sum(c_k * district_k)
-                         + sum(d_k * log(area) * district_k)
+    log(price_billion) = b0 + b1 * log(area) + b2 * (log(area))^2
+                         + b3 * log1p(bedroom_count) + b4 * log1p(bathroom_count)
+                         + sum(c_k * district_k) + sum(d_k * log(area) * district_k)
 Quy đổi ngược về tỷ đồng khi dự báo:
     price_billion_hat = exp(log_price_hat) * mean(exp(residual_train))  # Duan's Smearing
 """
@@ -13,7 +13,12 @@ from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
+from sklearn.preprocessing import (
+    FunctionTransformer,
+    OneHotEncoder,
+    PolynomialFeatures,
+    StandardScaler,
+)
 from sklearn.utils.validation import check_is_fitted
 
 from src.models.abstract import BaseLinearRegressionModel
@@ -63,20 +68,21 @@ class _LogAreaDistrictInteraction(BaseEstimator, TransformerMixin):
         return np.asarray(district_names, dtype=object)
 
 
-class M4InteractionModel(BaseLinearRegressionModel):
-    name = "M4 Log-Log Interaction"
+class M4PolynomialModel(BaseLinearRegressionModel):
+    name = "M4 Log-Log Polynomial"
     description = (
-        "OLS thang log-log có tương tác log(area) x district_name: "
-        "log(area), log1p(rooms), one-hot district_name và log(area) * district_name."
+        "OLS thang log-log kết hợp đa thức bậc 2 theo diện tích và tương tác log(area) x district_name: "
+        "log(area), (log(area))^2, log1p(rooms), one-hot district_name và log(area) * district_name."
     )
     use_log_target = True  # Tự động lấy log(price_billion) khi fit và Duan's Smearing khi predict
 
     def build_preprocessor(self) -> ColumnTransformer:
         return ColumnTransformer([
-            # log(area): giảm hình phễu, đưa quan hệ area - price về tuyến tính
+            # log(area) và (log(area))^2: giảm hình phễu và bắt hiệu ứng phi tuyến bậc 2 theo diện tích
             ("log_area", Pipeline([
                 ("impute", SimpleImputer(strategy="median")),
                 ("log", FunctionTransformer(np.log, feature_names_out="one-to-one")),
+                ("poly", PolynomialFeatures(degree=2, include_bias=False)),
                 ("scale", StandardScaler()),
             ]), ["area"]),
             # log1p(rooms) = log(1 + x): an toàn nếu số phòng = 0 (căn studio)
