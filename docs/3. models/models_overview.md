@@ -37,9 +37,25 @@ Lý do sử dụng và giải thích:
 
 Xem ở [M2 log_log](M2_log_log.md)
 
+### M3 - Log-Log + tương tác diện tích × quận
+
+Xem ở [M3 interaction](M3_interaction.md)
+
+Công thức:
+$$
+\log(\text{price\_billion}) = b_0 + b_1 \log(\text{area}) + b_2 \operatorname{log1p}(\text{bedroom\_count}) + b_3 \operatorname{log1p}(\text{bathroom\_count}) + \sum_{k} c_k \cdot \text{district}_k + \sum_{k} d_k \cdot \big(\log(\text{area}) \times \text{district}_k\big)
+$$
+
+Lý do sử dụng và giải thích:
+- EDA cho thấy quan hệ diện tích - giá có độ dốc khác nhau giữa các quận: khi cùng tăng diện tích, mức tăng giá ở các quận trung tâm không giống các quận ven.
+- M2 chỉ có một hệ số $b_1$ chung cho toàn Hà Nội, nên ép mọi quận có cùng độ co giãn theo diện tích. M3 thêm số hạng tương tác để mỗi quận $k$ có độ dốc riêng $b_1 + d_k$ trên thang log.
+- Hệ số $d_k$ cho biết mức chênh lệch độ co giãn giá theo diện tích của quận $k$ so với quận tham chiếu Nam Từ Liêm, khi giữ cố định các yếu tố khác.
+- Vẫn giữ log target và Duan's Smearing để dự đoán đúng đơn vị tỷ VND; chỉ thêm tương tác giữa $\log(\text{area})$ (đã chuẩn hóa) và các biến giả quận.
+
 ## 3. Tóm tắt mạch phát triển từ M1 đến M5
 
 | Mô hình | Thay đổi chính so với mô hình trước | Vấn đề từ EDA được giải quyết |
 | :--- | :--- | :--- |
 | M1 Baseline | Không biến đổi | Tạo mốc so sánh ban đầu bằng đơn vị tiền trực tiếp |
 | M2 Log-Log | Lấy $\log(\text{price\_billion})$, $\log(\text{area})$, $\operatorname{log1p}(\text{bedroom\_count})$, $\operatorname{log1p}(\text{bathroom\_count})$ | Giảm độ lệch price, thể hiện tuyến tính rõ hơn ở các input |
+| M3 Interaction | Thêm tương tác $\log(\text{area}) \times \text{district}_k$ | Cho phép độ dốc diện tích - giá khác nhau theo quận |
