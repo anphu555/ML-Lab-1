@@ -9,6 +9,7 @@ Tất cả mô hình trong thư mục này đều kế thừa lớp trừu tư�
 | `abstract.py` | `BaseLinearRegressionModel` | Lớp cơ sở cung cấp `fit`, `predict`, `predict_one`, `get_coefficients`, `evaluate`, `save`, `load` và hỗ trợ `use_log_target` (kèm Duan's Smearing). |
 | `m1_baseline.py` | `M1BaselineModel` | M1 — Baseline OLS trên thang gốc (`price_billion`). |
 | `m2_log_log.py` | `M2LogLogModel` | M2 — Log-Log OLS (`log(price_billion)`, `log(area)`, `log1p(rooms)`) kèm Duan's Smearing. |
+| `m4_polynomial.py` | `M4PolynomialModel` | M4 — Log-Log OLS kết hợp đa thức bậc 2 theo diện tích (`(log(area))^2`) và tương tác `log(area) * district_name` kèm Duan's Smearing. |
 
 ## Hướng dẫn thêm model mới (M3 - M5)
 

@@ -9,7 +9,7 @@ Predict the asking price (billion VND / `tỷ VND`) of Hanoi apartments for sale
 | Member Name | Student ID | Model | Status |
 | --- | --- | --- | --- |
 | Nguyễn Tuấn An | 24127011 | M2 Log-log | Done |
-| Nguyễn Hải Nam | 24127088 | ... | Done |
+| Nguyễn Hải Nam | 24127088 | M4 Log-Log Polynomial | Done |
 | Nguyễn Hoàng Tiến | 24127308 | ... | TODO |
 | Phạm Đinh Gia Khánh | 24127420 | ... | TODO |
 | Võ An Phú | 24127494 | Baseline | Done |
@@ -146,10 +146,12 @@ ML-Lab-1/
 │   │   ├── abstract.py                # BaseLinearRegressionModel abstract class
 │   │   ├── m1_baseline.py             # Model 1: Baseline OLS
 │   │   ├── m2_log_log.py              # Model 2: Log-Log OLS with Duan's Smearing
+│   │   ├── m4_polynomial.py           # Model 4: Log-Log Polynomial OLS (deg-2 log(area) + area × district) with Duan's Smearing
 │   │   └── README.md                  # Model architecture & guide for M3–M5
 │   ├── training_notebook/             # Jupyter notebooks for training & evaluation
 │   │   ├── m1_baseline.ipynb          # Train & evaluate M1
-│   │   └── m2_log_log.ipynb           # Train & evaluate M2
+│   │   ├── m2_log_log.ipynb           # Train & evaluate M2
+│   │   └── m4_polynomial.ipynb        # Train & evaluate M4
 │   ├── weights/                       # Saved trained model artifacts (*.joblib)
 │   ├── evaluate.py                    # Shared regression metrics (MAE, MSE, RMSE, R², MAPE%)
 │   ├── metrics.csv                    # Train/test benchmark comparison table
