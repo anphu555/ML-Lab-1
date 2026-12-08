@@ -11,6 +11,7 @@ Tất cả mô hình trong thư mục này đều kế thừa lớp trừu tư�
 | `m2_log_log.py` | `M2LogLogModel` | M2 — Log-Log OLS (`log(price_billion)`, `log(area)`, `log1p(rooms)`) kèm Duan's Smearing. |
 | `m3_interaction.py` | `M3InteractionModel` | M3 — Log-Log OLS + tương tác `log(area) × district_name`, kèm Duan's Smearing. |
 | `m4_polynomial.py` | `M4PolynomialModel` | M4 — Log-Log OLS kết hợp đa thức bậc 2 theo diện tích (`(log(area))^2`) và tương tác `log(area) * district_name` kèm Duan's Smearing. |
+| `m5_room_interaction.py` | `M5RoomInteractionModel` | M5 — Log-Log OLS mở rộng từ M4 với đa thức bậc 2 và tương tác đầy đủ giữa `log(area)`, `log1p(bedroom_count)`, `log1p(bathroom_count)` cùng tương tác `log(area) * district_name`, kèm Duan's Smearing. |
 
 ## Hướng dẫn thêm model mới (M5)
 

@@ -41,6 +41,14 @@ Xem ở [M2 log_log](M2_log_log.md)
 
 Xem ở [M3 interaction](M3_interaction.md)
 
+### M4 - Log-Log Polynomial
+
+Xem ở [M4 polynomial](M4_polynomial.md)
+
+### M5 - Log-Log Area-Room Interaction
+
+Xem ở [M5 room interaction](M5_room_interaction.md)
+
 
 ## 3. Tóm tắt mạch phát triển từ M1 đến M5
 
@@ -49,3 +57,5 @@ Xem ở [M3 interaction](M3_interaction.md)
 | M1 Baseline | Không biến đổi | Tạo mốc so sánh ban đầu bằng đơn vị tiền trực tiếp |
 | M2 Log-Log | Lấy $\log(\text{price\_billion})$, $\log(\text{area})$, $\operatorname{log1p}(\text{bedroom\_count})$, $\operatorname{log1p}(\text{bathroom\_count})$ | Giảm độ lệch price, thể hiện tuyến tính rõ hơn ở các input |
 | M3 Interaction | Thêm tương tác $\log(\text{area}) \times \text{district}_k$ | Cho phép độ dốc diện tích - giá khác nhau theo quận |
+| M4 Polynomial | Thêm bậc 2 $(\log(\text{area}))^2$ | Bắt độ cong phi tuyến theo diện tích từ căn nhỏ tới penthouse |
+| M5 Area-Room Interaction | Mở rộng bậc 2 & tương tác chéo giữa $\log(\text{area})$, $\operatorname{log1p}(\text{bedroom\_count})$, $\operatorname{log1p}(\text{bathroom\_count})$ | Nắm bắt mối tương tác giữa diện tích và bố trí số phòng (cùng diện tích nhưng số phòng khác nhau có định giá khác nhau) |

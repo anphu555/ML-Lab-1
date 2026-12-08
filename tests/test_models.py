@@ -6,6 +6,7 @@ from src.models.abstract import BaseLinearRegressionModel
 from src.models.m1_baseline import M1BaselineModel
 from src.models.m2_log_log import M2LogLogModel
 from src.models.m3_interaction import M3InteractionModel
+from src.models.m5_room_interaction import M5RoomInteractionModel
 
 
 def _synthetic_dataset(n: int = 240, seed: int = 0) -> tuple[pd.DataFrame, pd.Series]:
@@ -60,7 +61,7 @@ def test_m1_and_m2_inherit_abstract_and_fit_predict(tmp_path):
         },
     ])[FEATURES]
 
-    for cls in (M1BaselineModel, M2LogLogModel, M3InteractionModel):
+    for cls in (M1BaselineModel, M2LogLogModel, M3InteractionModel, M5RoomInteractionModel):
         model = cls()
         assert isinstance(model, BaseLinearRegressionModel)
         model.fit(X, y)
@@ -108,4 +109,23 @@ def test_m3_adds_area_district_interaction_terms():
     assert len(district_terms) > 0
     assert len(interaction_terms) == len(district_terms)
     assert all("log_area__area" in name for name in interaction_terms)
+    assert model.smearing_factor_ >= 1.0
+
+
+def test_m5_adds_area_room_and_district_interactions():
+    X, y = _synthetic_dataset()
+    model = M5RoomInteractionModel().fit(X, y)
+
+    coefs = model.get_coefficients()
+    num_poly_terms = [name for name in coefs.index if name.startswith("num_poly__")]
+    district_terms = [name for name in coefs.index if name.startswith("district__")]
+    area_district_terms = [name for name in coefs.index if name.startswith("area_x_district__")]
+
+    assert model.use_log_target is True
+    # 3 bậc 1 + 3 bình phương + 3 cặp tương tác (area-bed, area-bath, bed-bath) = 9
+    assert len(num_poly_terms) == 9
+    assert any("log_area__area log1p_rooms__bedroom_count" in name for name in num_poly_terms)
+    assert any("log_area__area log1p_rooms__bathroom_count" in name for name in num_poly_terms)
+    assert any("log1p_rooms__bedroom_count log1p_rooms__bathroom_count" in name for name in num_poly_terms)
+    assert len(area_district_terms) == len(district_terms)
     assert model.smearing_factor_ >= 1.0
