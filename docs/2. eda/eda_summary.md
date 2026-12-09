@@ -1,5 +1,7 @@
 # Tóm tắt quy trình và kết quả EDA
 
+Tài liệu này tóm tắt hai vòng EDA ban đầu. Xem [báo cáo EDA](bao_cao_eda.md) để biết thống kê, hình và chẩn đoán trên snapshot chuẩn 5 cột.
+
 ## 1. Quy trình và thứ tự thực hiện
 
 EDA được thực hiện theo 2 vòng khép kín, mỗi vòng đi đúng 4 tầng cố định:

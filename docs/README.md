@@ -6,8 +6,8 @@ This directory holds structured report folders alongside reference notes for dat
 
 | Folder | Contents |
 | --- | --- |
-| `1. data_preparation/` | Data collection, cleaning rules, schema decisions, and preprocessing validation notes. |
-| `2. eda/` | Exploratory data analysis summaries (`eda_summary.md`), plots interpretation, and pre-model findings. |
+| `1. data_preparation/` | [Data report](1.%20data_preparation/bao_cao_du_lieu.md): collection, cleaning, and snapshot reproduction. |
+| `2. eda/` | [EDA report](2.%20eda/bao_cao_eda.md): descriptive statistics, figures, and model diagnostics, with a separate summary of the early EDA. |
 | `3. models/` | Model specifications and implementation notes for M1–M5 (`OLS`, `Log-target`, `Poly/Interaction`, `Ridge`, `Lasso`). |
 | `4. experiment_analysis/` | Train/test evaluation comparisons, residual diagnostics, and error analysis. |
 | `5. app/` | Streamlit application requirements (`yêu cầu.md`) and implementation report (`app_report.md`). |

@@ -1,0 +1,2 @@
+dataset,sha256,rows,columns,districts,train_rows,test_rows,seed,test_size,log_price_skew
+dataset/processed/vietnam_real_estates_clean.csv,5d6de2a9e59806ee7b04ae329aed300a650dc733ef3c3962c69764dfe423249f,111402,5,26,89121,22281,42,0.200000,0.663388

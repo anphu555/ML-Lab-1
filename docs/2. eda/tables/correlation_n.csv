@@ -1,0 +1,5 @@
+variable,area,bedroom_count,bathroom_count,price_billion
+area,111402,100393,94172,111402
+bedroom_count,100393,100393,93756,100393
+bathroom_count,94172,93756,94172,94172
+price_billion,111402,100393,94172,111402

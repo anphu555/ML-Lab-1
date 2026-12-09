@@ -1,0 +1,5 @@
+variable,area,bedroom_count,bathroom_count,price_billion
+area,1.000000,0.729261,0.700565,0.724120
+bedroom_count,0.729261,1.000000,0.671722,0.482648
+bathroom_count,0.700565,0.671722,1.000000,0.527663
+price_billion,0.724120,0.482648,0.527663,1.000000
