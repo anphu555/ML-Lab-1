@@ -95,6 +95,18 @@ st.markdown(
             margin-top: -0.6rem;
             margin-bottom: 1.2rem;
         }
+        .formula-box {
+            background: rgba(148, 163, 184, 0.09);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 8px;
+            padding: 0.55rem 0.7rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.76rem;
+            line-height: 1.48;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            margin-bottom: 0.6rem;
+        }
         /* Giữ nguyên giao diện native st.number_input, chỉ đổi vị trí: [-] bên trái, số giữa, [+] bên phải */
         div[data-testid="stNumberInputContainer"] > div:has(> button[data-testid="stNumberInputStepDown"]) {
             display: contents !important;
@@ -165,7 +177,11 @@ def render_sidebar(
     if selected_module == best_module:
         st.sidebar.success("Mô hình có Test R² cao nhất hiện tại.")
 
-    st.sidebar.markdown(f"**Công thức:** `{spec.formula_summary}`")
+    st.sidebar.markdown("**Công thức:**")
+    st.sidebar.markdown(
+        f'<div class="formula-box">{spec.formula_summary}</div>',
+        unsafe_allow_html=True,
+    )
     st.sidebar.caption(selected_model.description)
 
     scale_text = (
