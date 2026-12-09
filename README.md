@@ -157,9 +157,10 @@ ML-Lab-1/
 │   ├── weights/                       # Saved trained model artifacts (*.joblib)
 │   ├── evaluate.py                    # Shared regression metrics (MAE, MSE, RMSE, R², MAPE%)
 │   ├── metrics.csv                    # Train/test benchmark comparison table
+│   ├── predictor.py                   # Prediction service layer (BaseLinearRegressionModel + weights)
 │   └── app.py                         # Streamlit interactive price predictor
 ├── tests/                             # Test folder
-├── docs/                              # Report sections (1. data_preparation .. 4. experiment_analysis) & guides
+├── docs/                              # Report sections (1. data_preparation .. 5. app) & guides
 ├── pytest.ini                         # Pytest configuration
 ├── requirements.txt                   # Pinned Python dependencies
 └── README.md                          # Project overview (this file)
