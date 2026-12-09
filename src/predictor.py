@@ -78,31 +78,58 @@ MODEL_SPECS: tuple[ModelSpec, ...] = (
         module="m1_baseline",
         display_name="M1 Baseline",
         short_label="M1 — Baseline OLS",
-        formula_summary="price ~ area + bedroom + bathroom + district",
+        formula_summary=(
+            "price = b₀ + b₁·area + b₂·bedroom + b₃·bathroom\n"
+            "      + Σ cₖ·districtₖ"
+        ),
     ),
     ModelSpec(
         module="m2_log_log",
         display_name="M2 Log-Log",
         short_label="M2 — Log-Log OLS",
-        formula_summary="log(price) ~ log(area) + log1p(rooms) + district",
+        formula_summary=(
+            "log(price) = b₀ + b₁·log(area)\n"
+            "           + b₂·log1p(bedroom) + b₃·log1p(bathroom)\n"
+            "           + Σ cₖ·districtₖ"
+        ),
     ),
     ModelSpec(
         module="m3_interaction",
         display_name="M3 Interaction",
         short_label="M3 — Log-Log + Area×District",
-        formula_summary="M2 + log(area) × district",
+        formula_summary=(
+            "log(price) = b₀ + b₁·log(area)\n"
+            "           + b₂·log1p(bedroom) + b₃·log1p(bathroom)\n"
+            "           + Σ cₖ·districtₖ\n"
+            "           + Σ dₖ·(log(area) × districtₖ)"
+        ),
     ),
     ModelSpec(
         module="m4_polynomial",
         display_name="M4 Log-Log Polynomial",
         short_label="M4 — Log-Log Polynomial",
-        formula_summary="M3 + (log(area))²",
+        formula_summary=(
+            "log(price) = b₀ + b₁·log(area) + b₂·(log(area))²\n"
+            "           + b₃·log1p(bedroom) + b₄·log1p(bathroom)\n"
+            "           + Σ cₖ·districtₖ\n"
+            "           + Σ dₖ·(log(area) × districtₖ)"
+        ),
     ),
     ModelSpec(
         module="m5_room_interaction",
         display_name="M5 Log-Log Area-Room Interaction",
         short_label="M5 — Log-Log Area-Room Interaction",
-        formula_summary="M4 + poly deg-2 & tương tác chéo (area, bed, bath)",
+        formula_summary=(
+            "log(price) = b₀ + b₁·log(area)\n"
+            "           + b₂·log1p(bedroom) + b₃·log1p(bathroom)\n"
+            "           + b₄·(log(area))² + b₅·(log1p(bedroom))²\n"
+            "           + b₆·(log1p(bathroom))²\n"
+            "           + b₇·log(area)·log1p(bedroom)\n"
+            "           + b₈·log(area)·log1p(bathroom)\n"
+            "           + b₉·log1p(bedroom)·log1p(bathroom)\n"
+            "           + Σ cₖ·districtₖ\n"
+            "           + Σ dₖ·(log(area) × districtₖ)"
+        ),
     ),
 )
 
