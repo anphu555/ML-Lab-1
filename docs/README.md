@@ -10,6 +10,7 @@ This directory holds structured report folders alongside reference notes for dat
 | `2. eda/` | Exploratory data analysis summaries (`eda_summary.md`), plots interpretation, and pre-model findings. |
 | `3. models/` | Model specifications and implementation notes for M1–M5 (`OLS`, `Log-target`, `Poly/Interaction`, `Ridge`, `Lasso`). |
 | `4. experiment_analysis/` | Train/test evaluation comparisons, residual diagnostics, and error analysis. |
+| `5. app/` | Streamlit application requirements (`yêu cầu.md`) and implementation report (`app_report.md`). |
 
 ## Reference Documents
 
