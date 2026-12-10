@@ -8,11 +8,11 @@ Predict the asking price (billion VND / `tỷ VND`) of Hanoi apartments for sale
 
 | Member Name | Student ID | Model | Status |
 | --- | --- | --- | --- |
-| Nguyễn Tuấn An | 24127011 | M2 Log-log | Done |
+| Võ An Phú | 24127494 | M1 Baseline OLS | Done |
+| Nguyễn Tuấn An | 24127011 | M2 Log-Log | Done |
+| Nguyễn Hoàng Tiến | 24127308 | M3 Log-Log + Area × District Interaction | Done |
 | Nguyễn Hải Nam | 24127088 | M4 Log-Log Polynomial | Done |
-| Nguyễn Hoàng Tiến | 24127308 | ... | TODO |
 | Phạm Đinh Gia Khánh | 24127420 | M5 Log-Log Area-Room Interaction | Done |
-| Võ An Phú | 24127494 | Baseline | Done |
 
 ---
 
@@ -44,6 +44,7 @@ $env:HF_TOKEN="hf_..."             # Linux/macOS: export HF_TOKEN="hf_..."
 - **Original dataset:** [Tinix Vietnam Real Estate Listings 2025–2026](https://huggingface.co/datasets/tinixai/vietnam-real-estates) (TiniX AI, CC BY-NC 4.0) — 10 remote Parquet shards (~3.5M nationwide listings).
 - **Scope filter:** Hanoi apartments only (`province_name = 'Hà Nội'` and `property_type_name = 'Căn hộ chung cư'`).
 - Local `dataset/` files are gitignored (`dataset/raw/` and `dataset/processed/`).
+- **Ready-made copies (raw + preprocessed CSV):** [Google Drive](https://drive.google.com/drive/folders/1_fKiX2rqM93x8zbQlRIE_bsNbHBYiUdp?usp=sharing). To skip the download/cleaning steps below, place the files at `dataset/raw/vietnam_real_estates_clean_raw.csv` and `dataset/processed/vietnam_real_estates_clean.csv`. The preprocessed CSV (111,402 rows) is also included in the submission under `dataset/`.
 
 ### Building the Dataset
 
@@ -104,7 +105,7 @@ python -m data.loader
 
 ### 2. Train Models
 
-Go to [src/training_notebook/](src/training_notebook)
+Open the notebook of each model in [src/training_notebook/](src/training_notebook) (`m1_baseline` … `m5_room_interaction`); each one fits the model, saves the weights to `src/weights/` and writes its row to `src/metrics.csv`. Requires the processed CSV from the Data section.
 
 ### 3. Evaluate & Run Post-Model Diagnostics
 
@@ -148,19 +149,24 @@ ML-Lab-1/
 │   │   ├── m2_log_log.py              # Model 2: Log-Log OLS with Duan's Smearing
 │   │   ├── m3_interaction.py          # Model 3: Log-Log + area × district interaction
 │   │   ├── m4_polynomial.py           # Model 4: Log-Log Polynomial OLS (deg-2 log(area) + area × district) with Duan's Smearing
+│   │   ├── m5_room_interaction.py     # Model 5: M4 + deg-2 and cross terms between log(area), bedroom, bathroom
 │   │   └── README.md                  # Model architecture & guide for M4–M5
 │   ├── training_notebook/             # Jupyter notebooks for training & evaluation
 │   │   ├── m1_baseline.ipynb          # Train & evaluate M1
 │   │   ├── m2_log_log.ipynb           # Train & evaluate M2
-│   │   └── m3_interaction.ipynb       # Train & evaluate M3
-│   │   └── m4_polynomial.ipynb        # Train & evaluate M4
+│   │   ├── m3_interaction.ipynb       # Train & evaluate M3
+│   │   ├── m4_polynomial.ipynb        # Train & evaluate M4
+│   │   └── m5_room_interaction.ipynb  # Train & evaluate M5
 │   ├── weights/                       # Saved trained model artifacts (*.joblib)
 │   ├── evaluate.py                    # Shared regression metrics (MAE, MSE, RMSE, R², MAPE%)
 │   ├── metrics.csv                    # Train/test benchmark comparison table
 │   ├── predictor.py                   # Prediction service layer (BaseLinearRegressionModel + weights)
 │   └── app.py                         # Streamlit interactive price predictor
-├── tests/                             # Test folder
+├── scripts/                           # generate_eda_report_assets.py: tables and figures for the EDA report
+├── notebooks/                         # experiment_analysis.ipynb: post-model evaluation (figures for docs/4)
+├── tests/                             # Pytest suite (preprocessing, models, app/predictor)
 ├── docs/                              # Report sections (1. data_preparation .. 5. app) & guides
+├── submission/                        # Final submission: dataset/, source_code/, latex/ (report), requirements.txt
 ├── pytest.ini                         # Pytest configuration
 ├── requirements.txt                   # Pinned Python dependencies
 └── README.md                          # Project overview (this file)
