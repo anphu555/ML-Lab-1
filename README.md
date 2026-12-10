@@ -10,7 +10,7 @@ Predict the asking price (billion VND / `tỷ VND`) of Hanoi apartments for sale
 | --- | --- | --- | --- |
 | Nguyễn Tuấn An | 24127011 | M2 Log-log | Done |
 | Nguyễn Hải Nam | 24127088 | M4 Log-Log Polynomial | Done |
-| Nguyễn Hoàng Tiến | 24127308 | ... | TODO |
+| Nguyễn Hoàng Tiến | 24127308 | M3 Log-Log Interaction | Done |
 | Phạm Đinh Gia Khánh | 24127420 | M5 Log-Log Area-Room Interaction | Done |
 | Võ An Phú | 24127494 | Baseline | Done |
 
