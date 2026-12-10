@@ -16,7 +16,7 @@ Các thư viện và thành phần chính:
 | Biểu đồ tương tác | `Plotly` (`plotly.graph_objects`, `plotly.express`) | Vẽ biểu đồ so sánh 5 mô hình, đường cong độ nhạy diện tích, phân bố thị trường và hệ số hồi quy |
 | Tầng dịch vụ & nạp weight | `src/predictor.py` + `joblib` | Nạp 5 file `.joblib` qua `BaseLinearRegressionModel.load()`, chuẩn hóa dữ liệu dự đoán và format tên đặc trưng |
 | Lớp trừu tượng mô hình | `BaseLinearRegressionModel` (`src/models/abstract.py`) | Giao diện thống nhất (`predict_one`, `predict`, `get_coefficients`, `load`) cho cả 5 mô hình |
-| Dữ liệu đánh giá | `src/metrics.csv` | Cung cấp các chỉ số Train/Test (`MAE`, `RMSE`, `R²`, `MAPE%`, thời gian fit) để hiển thị và so sánh |
+| Dữ liệu đánh giá | `src/metrics.csv`, `src/segment_residuals.csv` | Cung cấp chỉ số Train/Test (`MAE`, `RMSE`, `R²`, `MAPE%`) và thống kê phần dư thực nghiệm theo 5 phân khúc giá trên tập Test để tính dải bất định |
 | Dữ liệu thị trường (tùy chọn) | `dataset/processed/vietnam_real_estates_clean.csv` | Vẽ thêm điểm tin rao thực tế và thống kê trung vị theo quận (ứng dụng vẫn chạy bình thường nếu chưa tải CSV) |
 
 ---
@@ -74,13 +74,23 @@ Giao diện được bố trí theo cấu trúc 2 phần rõ ràng: **thanh bên
 - **Diện tích (`area`)**: thanh trượt kết hợp ô nhập số trực tiếp đồng bộ 2 chiều (hỗ trợ cả dấu chấm `75.5` và dấu phẩy `75,5`) trong miền hợp lệ `15 – 500 m²` (khớp với ngưỡng tiền xử lý trong `data/preprocess.py`).
 - **Số phòng ngủ (`bedroom_count`)** và **Số phòng tắm (`bathroom_count`)**: ô nhập số nguyên trong miền `1 – 10`, kèm tùy chọn **"Chưa rõ số phòng"** (truyền `None` để minh họa cơ chế `SimpleImputer(strategy="median")` đã fit trên tập Train).
 
-### 3.3. Khu vực kết quả dự đoán và so sánh nhanh
-- Hiển thị 3 chỉ số chính: **Giá dự đoán (tỷ VND)** (kèm chênh lệch so với giá trung vị quận nếu có dữ liệu thị trường cục bộ), **Đơn giá ước tính (triệu/m²)** và **Sai số tham khảo (± Test MAE)**.
-- **Cảnh báo giá không dương**: nếu `M1 Baseline` dự đoán giá $\le 0$ trên các căn nhỏ ở huyện ngoại thành, giao diện tự động hiển thị cảnh báo giải thích hạn chế của mô hình cộng tính thang gốc và gợi ý chuyển sang `M2 – M5`.
+### 3.3. Khu vực kết quả dự đoán, dải bất định và cảnh báo
+- **Bộ chỉ số dự đoán và dải bất định theo phân khúc**: thay vì gắn nhãn `± Test MAE` toàn tập cho mọi căn hộ (gây sai lệch nghiêm trọng do hiện tượng phình phương sai — căn nhỏ < 3 tỷ bị dải âm, còn căn siêu sang > 20 tỷ bị đánh giá quá hẹp), ứng dụng tách rõ:
+  - **Giá dự đoán (tỷ VND)** (kèm chênh lệch so với giá trung vị quận nếu có dữ liệu thị trường cục bộ) và **Đơn giá ước tính (triệu/m²)**.
+  - **Dải tham khảo (±20%)** co giãn tỷ lệ theo giá dự đoán, đi kèm tỷ lệ thực tế các tin tập Test cùng phân khúc rơi vào dải ±20%.
+  - **Khoảng phần dư 80% (P10 – P90)** theo 5 phân khúc giá (`< 3`, `3–6`, `6–10`, `10–20`, `> 20 tỷ`) trích từ `src/segment_residuals.csv` (dùng tỷ số nhân cho `M2–M5` và phần dư cộng cho `M1`).
+  - **MAE phân khúc (tập Test)** đặt cạnh ghi chú rõ ràng về **Test MAE toàn tập** như một chỉ số tổng quan, không phải dải `±` cố định cho từng căn.
+- **Cảnh báo miền dữ liệu và ngoại suy**:
+  - **Cảnh báo ngoại suy diện tích (`A < 20 m²` hoặc `A > 300 m²`)**: cảnh báo nổi bật khi diện tích nằm ngoài miền dữ liệu dày đặc (`< 20 m²` chỉ chiếm 0.055%, dưới phân vị 0.1%; `> 300 m²` thuộc top 1% siêu sang nơi `M3–M5` ngoại suy mạnh).
+  - **Cảnh báo quận thuộc nhóm `Other`**: cảnh báo rõ khi người dùng chọn 1 trong 6 huyện `< 50` tin tập Train (`Ba Vì`, `Mê Linh`, `Quốc Oai`, `Sóc Sơn`, `Sơn Tây`, `Thường Tín`) vì cả 6 huyện dùng chung một hệ số `Other`.
+  - **Cảnh báo giá không dương**: kích hoạt khi `M1 Baseline` dự đoán giá $\le 0$ trên các căn nhỏ ở huyện ngoại thành.
 - **Biểu đồ cột ngang so sánh 5 mô hình**: chạy dự đoán song song trên cả 5 mô hình cho chính căn hộ vừa nhập (tô xanh mô hình đang chọn), giúp người dùng quan sát ngay sự khác biệt giữa các giả định mô hình.
 
 ### 3.4. Ba tab trực quan hóa chuyên sâu
-1. **Phân tích diện tích & Thị trường**: vẽ đường cong độ nhạy (What-If) thể hiện giá dự đoán thay đổi theo diện tích khi giữ nguyên quận và số phòng, đánh dấu nổi bật vị trí căn hộ người dùng (ngôi sao đỏ), hỗ trợ bật thêm đường cong của cả 5 mô hình cùng lúc và chồng lớp tin rao thực tế của quận đó (khi có CSV cục bộ).
+1. **Phân tích độ nhạy & Thị trường**:
+   - **Đường cong độ nhạy theo diện tích**: thể hiện giá dự đoán theo diện tích (kèm tùy chọn dải tham khảo `±20%`, vùng tô nhạt đánh dấu biên ngoại suy `< 20 m²` và `> 300 m²`, ngôi sao đỏ đánh dấu căn hộ hiện tại và lớp tin rao thực tế).
+   - **Widget Độ nhạy theo số phòng**: biểu đồ đường kép cho thấy giá dự đoán thay đổi ra sao khi tăng/giảm số phòng ngủ hoặc số phòng tắm tại đúng diện tích và quận đang chọn, kèm tác động biên `+1 PN` / `+1 WC`.
+   - **Widget So sánh quận/huyện tại input hiện tại**: biểu đồ cột ngang xếp hạng giá dự đoán cho cùng tổ hợp `(area, bedroom, bathroom)` trên toàn bộ 20 quận chính và nhóm `Other`, tô nổi bật quận đang chọn.
 2. **So sánh hiệu năng M1 – M5**: bảng tổng hợp các chỉ số từ `src/metrics.csv` đi kèm 2 biểu đồ cột so sánh `Test R²` và cặp sai số `Test RMSE / Test MAE`.
 3. **Hệ số hồi quy (Giải thích mô hình)**: trực quan hóa Top $N$ hệ số có độ lớn lớn nhất lấy từ `model.get_coefficients()`, tự động định dạng tên đặc trưng nội bộ của scikit-learn sang nhãn tiếng Việt dễ đọc (ví dụ `area_x_district__district_name_Hoàn Kiếm` $\rightarrow$ `log(area) × Hoàn Kiếm`), phân biệt rõ chiều tăng/giảm giá và kèm hướng dẫn diễn giải theo thang gốc (M1) hoặc thang log (M2–M5).
 
@@ -132,4 +142,4 @@ python -m pytest
 
 - **Phạm vi đặc trưng**: Ứng dụng chỉ dùng 4 đặc trưng tĩnh (`area`, `bedroom_count`, `bathroom_count`, `district_name`), chưa phản ánh tên dự án, chất lượng nội thất, tầng/view hay biến động giá theo thời gian (`published_at` / time drift).
 - **Nhóm huyện ngoại thành ít dữ liệu**: 6 huyện có dưới 50 tin trên tập Train dùng chung hệ số `Other`, nên độ phân tách giá giữa các huyện này còn hạn chế.
-- **Hướng mở rộng**: bổ sung khoảng tin cậy dự đoán (prediction interval) dựa trên phân phối phần dư, cho phép người dùng nhập danh sách nhiều căn hộ qua file CSV để định giá hàng loạt, và triển khai lên Streamlit Community Cloud để truy cập trực tuyến.
+- **Hướng mở rộng**: cho phép người dùng nhập danh sách nhiều căn hộ qua file CSV để định giá hàng loạt, bổ sung kiểm định phân vị phần dư theo từng quận lớn và triển khai lên Streamlit Community Cloud để truy cập trực tuyến.
